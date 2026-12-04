@@ -1,4 +1,5 @@
 """Tests for scanmst-simulator hop types, VNTR/blacklist filtering and writers."""
+
 import gzip
 import random
 import re
@@ -58,11 +59,16 @@ def genome(tmp_path):
             exons, introns = [], []
             start = pos
             for e in range(N_EXONS):
-                exons.append(HTSeq.GenomicInterval(chrom, start, start + EXON_LEN, strand))
+                exons.append(
+                    HTSeq.GenomicInterval(chrom, start, start + EXON_LEN, strand)
+                )
                 if e < N_EXONS - 1:
                     introns.append(
                         HTSeq.GenomicInterval(
-                            chrom, start + EXON_LEN, start + EXON_LEN + INTRON_LEN, strand
+                            chrom,
+                            start + EXON_LEN,
+                            start + EXON_LEN + INTRON_LEN,
+                            strand,
                         )
                     )
                 start += EXON_LEN + INTRON_LEN
@@ -73,7 +79,9 @@ def genome(tmp_path):
             trx_to_introns[trx] = introns
             gene_spans[name] = (chrom, pos, gene_end)
             gene_to_intergenic[name] = {
-                "upstream": HTSeq.GenomicInterval(chrom, pos - INTERGENIC_LEN, pos, "."),
+                "upstream": HTSeq.GenomicInterval(
+                    chrom, pos - INTERGENIC_LEN, pos, "."
+                ),
                 "downstream": HTSeq.GenomicInterval(
                     chrom, gene_end, gene_end + INTERGENIC_LEN, "."
                 ),
@@ -94,18 +102,18 @@ def genome(tmp_path):
 
 def make_onehop(genome, **kwargs):
     """Build a OneHop on the synthetic genome."""
-    params = dict(
-        chrom_to_genes=genome["chrom_to_genes"],
-        gene_to_trx=genome["gene_to_trx"],
-        trx_to_exons=genome["trx_to_exons"],
-        trx_to_introns=genome["trx_to_introns"],
-        gene_to_intergenic=genome["gene_to_intergenic"],
-        reference=genome["reference"],
-        logger=FakeLogger(),
-        min_length=100,
-        minimum_length=200,
-        seed=1,
-    )
+    params = {
+        "chrom_to_genes": genome["chrom_to_genes"],
+        "gene_to_trx": genome["gene_to_trx"],
+        "trx_to_exons": genome["trx_to_exons"],
+        "trx_to_introns": genome["trx_to_introns"],
+        "gene_to_intergenic": genome["gene_to_intergenic"],
+        "reference": genome["reference"],
+        "logger": FakeLogger(),
+        "min_length": 100,
+        "minimum_length": 200,
+        "seed": 1,
+    }
     params.update(kwargs)
     return OneHop(**params)
 
@@ -173,7 +181,7 @@ def test_multi_hop_only_new_types(genome):
     seen = Counter()
     for segments in trx.values():
         assert len(segments) == 4
-        for seg1, seg2 in zip(segments[:-1], segments[1:]):
+        for seg1, seg2 in zip(segments[:-1], segments[1:], strict=True):
             assert seg1.mst_type in HOP_TYPES
             seen[seg1.mst_type] += 1
             assert_junction_rule(seg1.mst_type, seg1, seg2)
@@ -221,7 +229,9 @@ def test_region_check_unit(genome):
     assert one_hop.is_allowed_region(other_chrom)
     # VNTR check extends the span end by 1 bp (the VCF junction base at the span
     # end lies just outside the half-open span); blacklist check is exact.
-    assert not one_hop.is_allowed_region(Segment(chrom="chr2", p5_pos=4000, p3_pos=5000))
+    assert not one_hop.is_allowed_region(
+        Segment(chrom="chr2", p5_pos=4000, p3_pos=5000)
+    )
     assert one_hop.is_allowed_region(Segment(chrom="chr2", p5_pos=3000, p3_pos=4999))
     assert one_hop.is_allowed_region(Segment(chrom="chr2", p5_pos=5010, p3_pos=6000))
     assert one_hop.is_allowed_region(Segment(chrom="chr1", p5_pos=2000, p3_pos=2500))
@@ -233,7 +243,9 @@ def test_region_check_unit(genome):
 def test_events_avoid_filtered_regions(genome, which, hop_type):
     # mask a small window inside every third gene
     masked = []
-    for i, (name, (chrom, start, end)) in enumerate(sorted(genome["gene_spans"].items())):
+    for i, (_name, (chrom, start, _end)) in enumerate(
+        sorted(genome["gene_spans"].items())
+    ):
         if i % 3 == 0:
             masked.append((chrom, start + 300, start + 310))
     forest = forest_from(masked)
@@ -307,7 +319,10 @@ def test_vcf_and_gtf_use_new_types(genome, tmp_path, hop_type):
     assert f"\t<{hop_type}>\t" in text
     # microinsertion is reported ScanMST-style as INSSEQ on the junction record,
     # not as a separate INS record
-    assert '##INFO=<ID=INSSEQ,Number=1,Type=String,Description="MicroInsertion sequence">' in text
+    assert (
+        '##INFO=<ID=INSSEQ,Number=1,Type=String,Description="MicroInsertion sequence">'
+        in text
+    )
     assert "<INS>" not in text and "SVTYPE=INS" not in text
     assert len(body) == len(trx)
     expected = {}
@@ -405,7 +420,9 @@ def test_intra_chromosomal_svlen_nonzero(genome, tmp_path, hop_type):
 
 
 def test_multi_hop_vcf(genome, tmp_path):
-    trx = make_onehop(genome).transcripts_generator(num_of_hops=3, num_of_transcripts=20)
+    trx = make_onehop(genome).transcripts_generator(
+        num_of_hops=3, num_of_transcripts=20
+    )
     vcf = tmp_path / "multi.vcf"
     writer = SimVCFWriter(str(vcf), genome["reference"], FakeLogger())
     writer.open()

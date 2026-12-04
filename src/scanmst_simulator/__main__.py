@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Main function for scanmst-simulator."""
+
 import sys
 
 from .cli import cli

@@ -9,18 +9,17 @@ Replaces the former bedtools pipeline::
 
 All coordinates are 0-based, half-open (BED/HTSeq convention).
 """
+
 from bisect import bisect_left
 from bisect import bisect_right
 from collections import defaultdict
-from scanmst_simulator import LoggerType
-from typing import Dict
-from typing import Iterable
-from typing import List
+from collections.abc import Iterable
 from typing import NamedTuple
-from typing import Tuple
 
 import HTSeq  # type: ignore
 from pyfaidx import Fasta  # type: ignore
+
+from scanmst_simulator import LoggerType
 
 
 class GeneRecord(NamedTuple):
@@ -33,7 +32,7 @@ class GeneRecord(NamedTuple):
     name: str
 
 
-def chrom_sizes_from_fasta(reference: str) -> Dict[str, int]:
+def chrom_sizes_from_fasta(reference: str) -> dict[str, int]:
     """Chromosome lengths from the reference FASTA index (.fai is built if missing)."""
     fasta = Fasta(reference)
     try:
@@ -42,9 +41,9 @@ def chrom_sizes_from_fasta(reference: str) -> Dict[str, int]:
         fasta.close()
 
 
-def merge_intervals(intervals: Iterable[Tuple[int, int]]) -> List[Tuple[int, int]]:
+def merge_intervals(intervals: Iterable[tuple[int, int]]) -> list[tuple[int, int]]:
     """Merge overlapping and book-ended intervals (like `bedtools merge`)."""
-    merged: List[List[int]] = []
+    merged: list[list[int]] = []
     for start, end in sorted(intervals):
         if merged and start <= merged[-1][1]:
             merged[-1][1] = max(merged[-1][1], end)
@@ -54,8 +53,8 @@ def merge_intervals(intervals: Iterable[Tuple[int, int]]) -> List[Tuple[int, int
 
 
 def complement_intervals(
-    merged: List[Tuple[int, int]], chrom_length: int
-) -> List[Tuple[int, int]]:
+    merged: list[tuple[int, int]], chrom_length: int
+) -> list[tuple[int, int]]:
     """Gaps of sorted, merged intervals within [0, chrom_length) (like `bedtools complement`)."""
     gaps = []
     pos = 0
@@ -69,10 +68,10 @@ def complement_intervals(
 
 
 def gene_to_intergenic_regions(
-    genes: List[GeneRecord],
-    chrom_sizes: Dict[str, int],
+    genes: list[GeneRecord],
+    chrom_sizes: dict[str, int],
     logger: LoggerType,
-) -> Dict[str, Dict[str, HTSeq.GenomicInterval]]:
+) -> dict[str, dict[str, HTSeq.GenomicInterval]]:
     """Nearest intergenic gap on the 5' (upstream) and 3' (downstream) side of each gene.
 
     Strand-aware like `bedtools closest -D a`: for '-' strand genes, upstream is the
@@ -81,7 +80,7 @@ def gene_to_intergenic_regions(
     sequence can be taken from it. If a gene name occurs more than once, the record
     that sorts last (by chromosome, start) wins, as with the former bedtools output.
     """
-    by_chrom: Dict[str, List[GeneRecord]] = defaultdict(list)
+    by_chrom: dict[str, list[GeneRecord]] = defaultdict(list)
     for gene in genes:
         by_chrom[gene.chrom].append(gene)
 
@@ -92,7 +91,7 @@ def gene_to_intergenic_regions(
             f"(e.g. {missing[0]}); their genes get no intergenic regions."
         )
 
-    result: Dict[str, Dict[str, HTSeq.GenomicInterval]] = {}
+    result: dict[str, dict[str, HTSeq.GenomicInterval]] = {}
     for chrom in sorted(by_chrom):
         chrom_genes = sorted(by_chrom[chrom], key=lambda g: (g.start, g.end))
         if chrom in chrom_sizes:
@@ -107,13 +106,11 @@ def gene_to_intergenic_regions(
             # nearest gap ending at/before the gene start, and starting at/after its end
             left_idx = bisect_right(gap_ends, gene.start) - 1
             right_idx = bisect_left(gap_starts, gene.end)
-            left = (
-                gaps[left_idx] if left_idx >= 0 else (gene.start, gene.start)
+            left = gaps[left_idx] if left_idx >= 0 else (gene.start, gene.start)
+            right = gaps[right_idx] if right_idx < len(gaps) else (gene.end, gene.end)
+            upstream, downstream = (
+                (right, left) if gene.strand == "-" else (left, right)
             )
-            right = (
-                gaps[right_idx] if right_idx < len(gaps) else (gene.end, gene.end)
-            )
-            upstream, downstream = (right, left) if gene.strand == "-" else (left, right)
             result[gene.name] = {
                 "upstream": HTSeq.GenomicInterval(chrom, upstream[0], upstream[1], "."),
                 "downstream": HTSeq.GenomicInterval(

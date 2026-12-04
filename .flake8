@@ -13,10 +13,14 @@ ignore = E203,E501,RST201,RST203,RST301,
     C409,
     # W605 invalid escape sequence
     W605,
+    # S311 standard pseudo-random generators: intended, this is a simulator (not crypto)
+    S311,
+    # B907 VCF/GTF fields need literal double quotes; !r would emit single quotes
+    B907,
 max-line-length = 105
 max-complexity = 10
 docstring-convention = google
 per-file-ignores =
-    tests/*:S101,
+    tests/*:S101,D103,
 rst-roles = class,const,func,meth,mod,ref
 rst-directives = deprecated,seealso,note

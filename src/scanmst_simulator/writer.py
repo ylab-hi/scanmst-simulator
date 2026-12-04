@@ -4,21 +4,19 @@
 @license:     MIT Licence
 @Time:        1/24/22 9:17 AM
 """
+
 import datetime
 from functools import singledispatchmethod
 from pathlib import Path
-from scanmst_simulator import __version__
-from scanmst_simulator import BreakpointNotFoundError
-from scanmst_simulator import LoggerType
-from typing import Any
-from typing import Dict
-from typing import Tuple
 from typing import IO
-from typing import List
-from typing import Optional
+from typing import Any
 
 from pyfaidx import Fasta
 from pyfaidx import FastaNotFoundError
+
+from scanmst_simulator import BreakpointNotFoundError
+from scanmst_simulator import LoggerType
+from scanmst_simulator import __version__
 
 from .helper import real_path
 from .oneHop import Segment
@@ -123,14 +121,14 @@ class SimVCFWriter:
             self.logger.warning(f"{self.file_path} exists, will be overwritten.")
         self.id = 1
         self.sample_name = self.file_path.stem
-        self.io: Optional[IO] = None
+        self.io: IO | None = None
 
     @property
     def is_opened(self) -> bool:
         """Check if file is opened."""
         return self.io is not None and not self.io.closed
 
-    def formatter(self, fields: List[str], delimiter: str = "\t") -> str:
+    def formatter(self, fields: list[str], delimiter: str = "\t") -> str:
         """Formatter for writing data."""
         if fields is None or len(fields) != SimVCFWriter.num_fields:
             self.logger.warning(
@@ -271,7 +269,7 @@ def get_insseq(segment: Segment) -> str:
 
 def _junction_fields(
     current_node: Segment, next_node: Segment
-) -> Tuple[str, int, str, int, int]:
+) -> tuple[str, int, str, int, int]:
     """Chromosomes, 0-based breakpoints and SVLEN of the junction current -> next."""
     _pos1 = current_node.p3_pos
     _pos2 = next_node.p5_pos
@@ -286,8 +284,8 @@ def _junction_fields(
 
 
 def get_vcf_features_from_segments(
-    series: List[Segment], series_id: int, reference_io: Fasta
-) -> List[List[str]]:
+    series: list[Segment], series_id: int, reference_io: Fasta
+) -> list[list[str]]:
     """Obtain hop vcf features from one list of segments."""
     series_hops_features = []
 
@@ -321,10 +319,10 @@ def get_vcf_features_from_segments(
 
 
 def _get_vcf_features_from_segments(
-    series: List[Segment],
+    series: list[Segment],
     series_id: int,
     reference_io: Fasta,
-) -> List[Dict[str, Any]]:
+) -> list[dict[str, Any]]:
     """Obtain hop vcf features from one list of segments."""
     series_hops_features = []
 
@@ -357,7 +355,7 @@ def _get_vcf_features_from_segments(
     return series_hops_features
 
 
-def vcf_feature_transformer(feature_dict: dict, idx: int) -> List[str]:
+def vcf_feature_transformer(feature_dict: dict, idx: int) -> list[str]:
     """VCF feature transformer."""
     info_field = (
         f'SVTYPE={feature_dict["SVTYPE"]};'
@@ -409,14 +407,14 @@ class GTFWriter:
         if self.file_path.exists():
             self.logger.warning(f"{self.file_path} exists, will be overwritten.")
         self.id = 1
-        self.io: Optional[IO] = None
+        self.io: IO | None = None
 
     @property
     def is_opened(self) -> bool:
         """Check if file is opened."""
         return self.io is not None and not self.io.closed
 
-    def formatter(self, fields: List[str], delimiter: str = "\t") -> str:
+    def formatter(self, fields: list[str], delimiter: str = "\t") -> str:
         """Formatter for writing data."""
         if fields is None or len(fields) != GTFWriter.num_fields:
             self.logger.warning(
@@ -463,8 +461,8 @@ class GTFWriter:
 
 
 def get_nodes_gtf_features_from_segments(
-    series: List[Segment], series_id: int
-) -> List[List[str]]:
+    series: list[Segment], series_id: int
+) -> list[list[str]]:
     """Get_nodes_gtf_features_from_segments."""
     series_gtf_features = []
     for segment_id, segment in enumerate(series, 1):
@@ -476,7 +474,7 @@ def get_nodes_gtf_features_from_segments(
 
 def get_gtf_features_from_segment(
     segment: Segment, series_id: int, segment_id: int
-) -> List[List[str]]:
+) -> list[list[str]]:
     """Get_gtf_features_from_segment."""
     segment_exons = segment.exons or []
     exons = segment_exons[::-1] if segment.strand == "-" else segment_exons
@@ -525,8 +523,8 @@ def get_gtf_features_from_segment(
             f"{segment.chrom}",
             "scanmst-simulator",
             "insertion",
-            f"{segment.p3_pos+1}",
-            f"{segment.p3_pos+1}",
+            f"{segment.p3_pos + 1}",
+            f"{segment.p3_pos + 1}",
             ".",
             f"{segment.strand}",
             ".",

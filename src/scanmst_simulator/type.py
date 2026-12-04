@@ -1,8 +1,8 @@
 # !/usr/bin/env python
 """Types used by scanmst-simulator."""
 
-from typing import Protocol
 from typing import Any
+from typing import Protocol
 
 
 class LoggerType(Protocol):

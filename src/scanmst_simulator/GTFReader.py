@@ -3,11 +3,13 @@
 
 GTFFileReader(filename) -> GTFReader object
 """
+
 import operator
 from collections import defaultdict
-from scanmst_simulator import LoggerType
 
 import HTSeq  # type: ignore
+
+from scanmst_simulator import LoggerType
 
 from .intergenicGTF import GeneRecord
 from .intergenicGTF import chrom_sizes_from_fasta
@@ -119,7 +121,7 @@ class GTFReader:
             tmp_list.pop(0)
             tmp_list.pop(-1)
             if len(tmp_list) >= 2:
-                for j, k in zip(tmp_list[0::2], tmp_list[1::2]):
+                for j, k in zip(tmp_list[0::2], tmp_list[1::2], strict=True):
                     trx_to_introns[trx_id].append(
                         HTSeq.GenomicInterval(chrm, j, k, strand)
                     )

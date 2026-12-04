@@ -1,20 +1,16 @@
 #!/usr/bin/env python
 """One-hop simulation."""
+
 import random
 from dataclasses import dataclass
 from pathlib import Path
-from scanmst_simulator import LoggerType
 from typing import Any
-from typing import List
-from typing import Dict
-from typing import Tuple
-from typing import Optional
-from typing import Set
-from typing import Union
 
+from bx.intervals.intersection import IntervalTree
 from pyfaidx import Fasta  # type: ignore
 from pyfaidx import FastaNotFoundError
-from bx.intervals.intersection import IntervalTree
+
+from scanmst_simulator import LoggerType
 
 from .exception import NumberOfHopIsNotValidError
 
@@ -23,7 +19,7 @@ from .exception import NumberOfHopIsNotValidError
 #   ICTL: intra-chromosomal, opposite strand (formerly INV)
 #   ITPL: inter-chromosomal, two connected segments on the same strand (formerly TRA)
 #   ITTL: inter-chromosomal, two connected segments on different (opposite) strands (formerly TRA)
-HOP_TYPES: Tuple[str, ...] = ("ICRL", "ICTL", "ITPL", "ITTL")
+HOP_TYPES: tuple[str, ...] = ("ICRL", "ICTL", "ITPL", "ITTL")
 
 
 def obtain_microinsertion(max_length) -> str:
@@ -43,22 +39,22 @@ class Segment:
     strand: strand of this segment
     """
 
-    chrom: Optional[str] = None
-    locus: Optional[str] = None
-    locus_strand: Optional[str] = None
-    strand: Optional[str] = None
-    exons: Optional[List[Any]] = None
-    p5_pos: Optional[int] = None
-    p3_pos: Optional[int] = None
-    p5_pos_wo_shift: Optional[int] = None
-    p3_pos_wo_shift: Optional[int] = None
-    wt_seq: Optional[str] = None
-    mt_seq: Optional[str] = None
+    chrom: str | None = None
+    locus: str | None = None
+    locus_strand: str | None = None
+    strand: str | None = None
+    exons: list[Any] | None = None
+    p5_pos: int | None = None
+    p3_pos: int | None = None
+    p5_pos_wo_shift: int | None = None
+    p3_pos_wo_shift: int | None = None
+    wt_seq: str | None = None
+    mt_seq: str | None = None
     mt_len: int = 0
     wt_len: int = 0
-    mst_type: Optional[str] = None
+    mst_type: str | None = None
     # insertion is sequence from 5' to 3'
-    insertion: Optional[str] = None
+    insertion: str | None = None
 
     def __hash__(self) -> int:
         """Hash a segment."""
@@ -102,15 +98,15 @@ class OneHop:
         gene_to_intergenic: dict,
         reference: str,
         logger: LoggerType,
-        blacklist: Optional[Dict[str, IntervalTree]] = None,
-        vntr: Optional[Dict[str, IntervalTree]] = None,
+        blacklist: dict[str, IntervalTree] | None = None,
+        vntr: dict[str, IntervalTree] | None = None,
         shift: int = 7,
         breakpoint_shift: int = 0,
         max_length: int = 300,
         min_length: int = 200,
         minimum_length: int = 400,
         max_microinsertion_length: int = 60,
-        seed: Optional[int] = None,
+        seed: int | None = None,
     ) -> None:
         """Initialize OneHop.
 
@@ -168,10 +164,13 @@ class OneHop:
 
     @staticmethod
     def _overlaps(
-        forest: Optional[Dict[str, IntervalTree]], segment: Segment, end_pad: int = 0
+        forest: dict[str, IntervalTree] | None, segment: Segment, end_pad: int = 0
     ) -> bool:
-        """Check if the half-open genomic span of a segment (end extended by
-        `end_pad` bp) overlaps any interval in the forest."""
+        """Check if a segment overlaps any interval in the forest.
+
+        Uses the half-open genomic span of the segment, with its end extended by
+        `end_pad` bp.
+        """
         # no BED file provided, no need to check
         if forest is None:
             return False
@@ -209,7 +208,7 @@ class OneHop:
         locus_type: str,
         direction: str,
         breakpoint_shift: int,
-        mst_type: Optional[str] = None,
+        mst_type: str | None = None,
     ) -> Segment:
         """Generate segment according to locus type (exonic, intronic, intergenic).
 
@@ -575,9 +574,7 @@ class OneHop:
                             direction="downstream",
                             breakpoint_shift=breakpoint_shift,
                         )
-                        if _segment2.chrom and self.is_allowed_region(
-                            _segment2
-                        ):
+                        if _segment2.chrom and self.is_allowed_region(_segment2):
                             current_segments.append(_segment2)
                             flag = False
                 flag = False
@@ -678,9 +675,7 @@ class OneHop:
                             direction="downstream",
                             breakpoint_shift=breakpoint_shift,
                         )
-                        if _segment2.chrom and self.is_allowed_region(
-                            _segment2
-                        ):
+                        if _segment2.chrom and self.is_allowed_region(_segment2):
                             current_segments.append(_segment2)
                             flag = False
                 flag = False
@@ -815,7 +810,7 @@ class OneHop:
         hop_type: str,
         locus_type: str,
         with_microinsertion: bool = False,
-    ) -> List[Segment]:
+    ) -> list[Segment]:
         """Generate a one-hop MST event.
 
         .. note:: hop types: ICRL, ICTL, ITPL, ITTL (see HOP_TYPES)
@@ -827,7 +822,7 @@ class OneHop:
             )
         flag = True
         while flag:
-            total_segments: List[Segment] = []
+            total_segments: list[Segment] = []
             self.function_dict[hop_type](
                 total_segments,
                 locus_type,
@@ -863,7 +858,7 @@ class OneHop:
         candidate_hop_types = HOP_TYPES
         candidate_locus_types = ["intronic", "intergenic"]
 
-        total_segments: List[Segment] = []
+        total_segments: list[Segment] = []
         flag = True
         while flag:
             for _hop_idx in range(num_of_hops):
@@ -896,7 +891,7 @@ class OneHop:
         return total_segments
 
     @staticmethod
-    def breakpoints_two_segments(two_segments: List[Segment]) -> str:
+    def breakpoints_two_segments(two_segments: list[Segment]) -> str:
         """Breakpoints of two adjacent segments."""
         segment1, segment2 = two_segments[:2]
         return f"{segment1.chrom},{segment1.p3_pos_wo_shift},{segment2.chrom},{segment2.p5_pos_wo_shift}"
@@ -906,14 +901,14 @@ class OneHop:
         num_of_hops: int,
         num_of_transcripts: int,
         transcripts_start_id: int = 1,
-        hop_type: Optional[str] = None,
-        locus_type: Optional[str] = None,
+        hop_type: str | None = None,
+        locus_type: str | None = None,
         with_microinsertion: bool = False,
     ) -> dict:
         """Generate transcripts."""
         transcripts_dict = {}
         # single-hop: breakpoint strings; multi-hop: hash of the first segment
-        hash_table: Set[Union[str, int]] = set()
+        hash_table: set[str | int] = set()
         if num_of_hops < 1:
             raise NumberOfHopIsNotValidError
         elif num_of_hops == 1:  # user must provide hop_type and locus_type

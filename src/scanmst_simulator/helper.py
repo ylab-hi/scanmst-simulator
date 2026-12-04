@@ -1,10 +1,12 @@
 #!/usr/bin/env python
 """Helper functions."""
+
 # ===============================================
 import gzip
 import os.path
 from itertools import tee
 from pathlib import Path
+
 from bx.intervals.intersection import IntervalTree
 
 __all__ = [
@@ -35,7 +37,7 @@ def pairwise(iterable):
     """
     a, b = tee(iterable)
     next(b, None)
-    return zip(a, b)
+    return zip(a, b, strict=False)
 
 
 def real_path(output_prefix) -> str:
@@ -52,9 +54,10 @@ def real_path(output_prefix) -> str:
 def to_wt_and_mt_fasta(input_dict: dict, output_prefix: str):
     """Output WT and MT fasta."""
     output_prefix = real_path(output_prefix)
-    with open(f"{output_prefix}.WT.fa", "w") as wt_fa, open(
-        f"{output_prefix}.MT.fa", "w"
-    ) as mt_fa:
+    with (
+        open(f"{output_prefix}.WT.fa", "w") as wt_fa,
+        open(f"{output_prefix}.MT.fa", "w") as mt_fa,
+    ):
         for trx_id in input_dict:
             _segment_list = input_dict[trx_id]
             mt_seq = ""

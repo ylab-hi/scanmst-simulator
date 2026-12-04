@@ -1,22 +1,23 @@
 # !/usr/bin/env python
 """Useful functions for scanmst-simulator."""
+
 import os
 import secrets
 import shutil
 import time
+from collections.abc import Callable
 from functools import wraps
-from scanmst_simulator import LoggerType
-from scanmst_simulator import ToolNotFoundError
 from typing import Any
-from typing import Callable
-from typing import List
 
 from loguru import logger
+
+from scanmst_simulator import LoggerType
+from scanmst_simulator import ToolNotFoundError
 
 __all__ = ["external_tool_checking", "timeit", "sleep"]
 
 
-def external_tool_checking(software: List[str], log_handler: LoggerType) -> None:
+def external_tool_checking(software: list[str], log_handler: LoggerType) -> None:
     """Checking dependencies are installed."""
     for tool in software:
         output = shutil.which(tool)

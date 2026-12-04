@@ -7,12 +7,12 @@ It writes the simulated sequences plus the true junctions in VCF and GTF format.
 
 Hop (junction) types:
 
-| Type | Meaning | Formerly (scannls-simulator) |
-|------|---------|------------------------------|
-| ICRL | intra-chromosomal, both segments on the same strand | TDUP |
-| ICTL | intra-chromosomal, segments on opposite strands | INV |
-| ITPL | inter-chromosomal, both segments on the same strand | TRA (same strand) |
-| ITTL | inter-chromosomal, segments on different strands | TRA (opposite strand) |
+| Type | Meaning                                             | Formerly (scannls-simulator) |
+| ---- | --------------------------------------------------- | ---------------------------- |
+| ICRL | intra-chromosomal, both segments on the same strand | TDUP                         |
+| ICTL | intra-chromosomal, segments on opposite strands     | INV                          |
+| ITPL | inter-chromosomal, both segments on the same strand | TRA (same strand)            |
+| ITTL | inter-chromosomal, segments on different strands    | TRA (opposite strand)        |
 
 - Single-hop mode (`-c single --event-type {ICRL,ICTL,ITPL,ITTL}`) generates one junction type.
 - Multi-hop mode (`-c multiple --hops N`) draws each hop from the four types with 25% probability each.

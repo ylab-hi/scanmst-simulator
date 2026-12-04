@@ -1,16 +1,17 @@
 #!/usr/bin/env python
 """Generate MSTs."""
+
+import random
+
 from scanmst_simulator import LoggerType
 
 from .GTFReader import GTFReader
-from .helper import to_wt_and_mt_fasta
 from .helper import bed_to_interval_tree
 from .helper import default_vntr_bed
+from .helper import to_wt_and_mt_fasta
 from .oneHop import OneHop
 from .writer import GTFWriter
 from .writer import SimVCFWriter
-import random
-from typing import Optional
 
 
 def load_region_filters(blacklist, vntr, logger: LoggerType):
@@ -48,7 +49,7 @@ def single_hop_generator(
     transcripts_start_id: int,
     output_prefix: str,
     blacklist: str,
-    vntr: Optional[str],
+    vntr: str | None,
     shift: int,
     breakpoint_shift: int,
     max_len: int,
@@ -56,7 +57,7 @@ def single_hop_generator(
     minimum_length: int,
     max_microinsertion_length: int,
     with_microinsertion: bool,
-    seed: Optional[int],
+    seed: int | None,
     logger: LoggerType,
 ):
     """Generate one-hop MST events."""
@@ -122,7 +123,7 @@ def multi_hop_generator(
     transcripts_start_id: int,
     output_prefix: str,
     blacklist: str,
-    vntr: Optional[str],
+    vntr: str | None,
     shift: int,
     breakpoint_shift: int,
     max_len: int,
@@ -130,7 +131,7 @@ def multi_hop_generator(
     minimum_length: int,
     max_microinsertion_length: int,
     with_microinsertion: bool,
-    seed: Optional[int],
+    seed: int | None,
     logger: LoggerType,
 ):
     """Generate multi-hop MST events."""

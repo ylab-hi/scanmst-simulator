@@ -1,19 +1,16 @@
 # !/usr/bin/env python
-"""CLi for scanmst_simulator.
-"""
+"""CLi for scanmst_simulator."""
+
 import argparse
+import random
 import sys
 import textwrap
 import time
-import random
 from dataclasses import dataclass
-from . import __version__
-from typing import Union
-from typing import Tuple
-from typing import Optional
 
 from loguru import logger
 
+from . import __version__
 from .main import multi_hop_generator
 from .main import single_hop_generator
 from .oneHop import HOP_TYPES
@@ -29,11 +26,11 @@ class SimulatorOptions:
     output: str
     num: int
     blacklist: str
-    vntr: Optional[str] = None
+    vntr: str | None = None
     hops: int = 2
     start_id: int = 1
     choice: str = "single"
-    log_choices: Tuple[str, ...] = (
+    log_choices: tuple[str, ...] = (
         "info",
         "debug",
         "trace",
@@ -49,21 +46,19 @@ class SimulatorOptions:
     minimum_length: int = 400
     maximum_microinsertion_length: int = 60
     with_microinsertion: bool = False
-    event_type_choices: Tuple[str, ...] = HOP_TYPES
+    event_type_choices: tuple[str, ...] = HOP_TYPES
     event_type: str = "ICRL"
-    locus_type_choices: Tuple[str, ...] = ("exonic", "intronic", "intergenic")
+    locus_type_choices: tuple[str, ...] = ("exonic", "intronic", "intergenic")
     locus_type: str = "exonic"
-    seed: Optional[int] = None
+    seed: int | None = None
 
 
 def parse_args() -> argparse.ArgumentParser:
     """Parse command line arguments."""
     parser = argparse.ArgumentParser(
         description="scanmst-simulator: simulate multi-segment transcripts (MSTs)",
-        epilog=textwrap.dedent(
-            """Authors: Ting-You Wang,
-            Northwestern University, 2026"""
-        ),
+        epilog=textwrap.dedent("""Authors: Ting-You Wang,
+            Northwestern University, 2026"""),
     )
     parser.add_argument(
         "-v", "--version", action="version", version=f"%(prog)s {__version__}"
@@ -154,7 +149,8 @@ def parse_args() -> argparse.ArgumentParser:
         action="store",
         dest="breakpoint_shift",
         type=int,
-        help="The breakpoint shift size [0: exon-intron boundary, >0: within intronic region, <0: within exonic region] (default: %(default)s)",
+        help="The breakpoint shift size [0: exon-intron boundary, >0: within intronic region, "
+        "<0: within exonic region] (default: %(default)s)",
         default=SimulatorOptions.breakpoint_shift,
     )
 
@@ -235,7 +231,7 @@ def parse_args() -> argparse.ArgumentParser:
     return parser
 
 
-def cli(options: Union[argparse.Namespace, SimulatorOptions]) -> None:
+def cli(options: argparse.Namespace | SimulatorOptions) -> None:
     """Cli function."""
     # add logger
     logger.remove()
@@ -250,7 +246,6 @@ def cli(options: Union[argparse.Namespace, SimulatorOptions]) -> None:
 
     if options.seed is not None:
         random.seed(options.seed)
-
 
     logger.info(f"{options.gtf=}")
     start = time.time()

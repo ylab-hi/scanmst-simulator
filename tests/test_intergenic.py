@@ -1,4 +1,5 @@
 """Tests for the pure-Python intergenic region computation (former bedtools pipeline)."""
+
 import os
 import random
 import shutil
@@ -36,7 +37,9 @@ def test_merge_and_complement():
 def test_gene_to_intergenic_regions_edge_cases():
     genes = [
         GeneRecord("chr1", 100, 200, "+", "A"),
-        GeneRecord("chr1", 150, 300, "-", "B"),  # overlaps A -> shares A's flanking gaps
+        GeneRecord(
+            "chr1", 150, 300, "-", "B"
+        ),  # overlaps A -> shares A's flanking gaps
         GeneRecord("chr1", 400, 500, "-", "C"),
         GeneRecord("chr1", 0, 50, "+", "D"),  # touches chromosome start
         GeneRecord("chr2", 900, 1000, "+", "E"),  # touches chromosome end
@@ -84,7 +87,9 @@ def write_annotation(tmp_path, seed=3, n_genes=60):
             attr = f'gene_id "{name}"; gene_name "{name}";'
             out.write(f"{chrom}\tsim\tgene\t{start}\t{end}\t.\t{strand}\t.\t{attr}\n")
             tattr = attr + f' transcript_id "{name}.1";'
-            out.write(f"{chrom}\tsim\ttranscript\t{start}\t{end}\t.\t{strand}\t.\t{tattr}\n")
+            out.write(
+                f"{chrom}\tsim\ttranscript\t{start}\t{end}\t.\t{strand}\t.\t{tattr}\n"
+            )
             mid = (start + end) // 2
             for s, e in [(start, start + 99), (mid, mid + 99), (end - 99, end)]:
                 out.write(f"{chrom}\tsim\texon\t{s}\t{e}\t.\t{strand}\t.\t{tattr}\n")
@@ -101,7 +106,7 @@ def test_gtfreader_without_bedtools(tmp_path, monkeypatch):
     reader.parser()
     assert chrom_sizes_from_fasta(str(fasta)) == sizes
     assert len(reader.gene_to_intergenic) == 60
-    for name, regions in reader.gene_to_intergenic.items():
+    for regions in reader.gene_to_intergenic.values():
         for side in ("upstream", "downstream"):
             iv = regions[side]
             assert 0 <= iv.start <= iv.end <= sizes[iv.chrom]
@@ -130,10 +135,11 @@ def test_matches_former_bedtools_pipeline(tmp_path):
 
     def parse(path):
         out = {}
-        for line in open(path):
-            f = line.rstrip("\n").split("\t")
-            name = f[8].split('gene_name "')[1].split('"')[0]
-            out[name] = (int(f[-3]), int(f[-2]))
+        with open(path) as handle:
+            for line in handle:
+                f = line.rstrip("\n").split("\t")
+                name = f[8].split('gene_name "')[1].split('"')[0]
+                out[name] = (int(f[-3]), int(f[-2]))
         return out
 
     up, down = parse(d / "up.bed"), parse(d / "down.bed")

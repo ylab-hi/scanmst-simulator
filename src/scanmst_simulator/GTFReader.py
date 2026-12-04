@@ -1,7 +1,12 @@
 #!/usr/bin/env python
-"""GTFFileReader - Reads a GTF file and returns a list of GTFRecords.
+"""Parse an annotation GTF (GENCODE or RefSeq) into the lookups the simulator needs.
 
-GTFFileReader(filename) -> GTFReader object
+Usage::
+
+    reader = GTFReader(gtf, reference_fasta, logger)
+    reader.parser()
+    reader.chrom_to_genes, reader.gene_to_trx, reader.trx_to_exons,
+    reader.trx_to_introns, reader.gene_to_intergenic
 """
 
 import operator
@@ -17,7 +22,18 @@ from .intergenicGTF import gene_to_intergenic_regions
 
 
 class GTFReader:
-    """GTFReader."""
+    """Annotation lookups built from a GTF file (filled in by ``parser()``).
+
+    Attributes:
+        chrom_to_genes: chrom -> [(gene_name, strand), ...] ordered by gene start.
+            chrX, chrY and chrM are left out, and so are genes without any
+            exon-bearing transcript.
+        gene_to_trx: gene_name -> set of transcript IDs.
+        trx_to_exons: transcript ID -> exons (HTSeq intervals) sorted by start.
+        trx_to_introns: transcript ID -> introns between consecutive exons.
+        gene_to_intergenic: gene_name -> {"upstream"/"downstream": intergenic gap}.
+        gene_records: every "gene" feature, used for the intergenic gaps.
+    """
 
     def __init__(self, input_gtf: str, reference: str, logger: LoggerType) -> None:
         """Init.
@@ -38,7 +54,13 @@ class GTFReader:
 
     @staticmethod
     def _gtf_parser(in_gtf):
-        """Gene => exons in genomicinterval."""
+        """Read genes and exons from the GTF.
+
+        Returns ``(chrom_to_genes, gene_to_trx, trx_to_exons, gene_records)``;
+        see the class docstring. The gene name is ``gene_name`` (GENCODE) or,
+        if absent, ``gene`` (RefSeq). RefSeq's ``unassigned_transcript_*``
+        entries are skipped.
+        """
         trx_to_exon = defaultdict(list)
         gene_to_trx = defaultdict(set)
         gtf_file = HTSeq.GFF_Reader(in_gtf)
@@ -81,7 +103,8 @@ class GTFReader:
             available_chroms.remove("chrM")
         if "MT" in available_chroms:
             available_chroms.remove("MT")
-        # remove chrX and chrY due to the Human Pseudoautosomal Region
+        # remove chrX and chrY due to the Human Pseudoautosomal Region (PAR genes
+        # appear on both, under the same gene name)
         if "chrX" in available_chroms:
             available_chroms.remove("chrX")
         if "chrY" in available_chroms:
@@ -90,7 +113,9 @@ class GTFReader:
         gene_positions.sort(key=operator.itemgetter("chrom"))
         gene_positions.sort(key=operator.itemgetter("pos"))
 
-        # chrom => (gene_name, strand)
+        # chrom => [(gene_name, strand)] in position order (the stable sort above
+        # orders by start); the intra-chromosomal hoppers pick partner genes by
+        # their index in this list
         chrom_to_ordered_genes = defaultdict(list)
         for item in gene_positions:
             chrom = item["chrom"]
@@ -109,7 +134,12 @@ class GTFReader:
 
     @staticmethod
     def _obtain_trx_to_intron(trx_to_exons):
-        """Obtain transcript to introns dictionary."""
+        """Derive each transcript's introns as the gaps between consecutive exons.
+
+        Exon boundaries are flattened to ``[s1, e1, s2, e2, ...]``; dropping the
+        first start and the last end leaves ``(e1, s2), (e2, s3), ...``. Introns
+        get the transcript's strand. Single-exon transcripts get no introns.
+        """
         trx_to_introns = defaultdict(list)
         for trx_id in trx_to_exons:
             strand = trx_to_exons[trx_id][0].strand
@@ -128,7 +158,11 @@ class GTFReader:
         return trx_to_introns
 
     def parser(self):
-        """Parse the annotation GTF file to generate serval useful dictionaries."""
+        """Parse the GTF and fill in all lookups (see the class docstring).
+
+        Chromosome lengths for the intergenic gaps come from the reference FASTA
+        index.
+        """
         (
             self.chrom_to_genes,
             self.gene_to_trx,

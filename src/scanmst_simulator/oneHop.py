@@ -1,5 +1,20 @@
 #!/usr/bin/env python
-"""One-hop simulation."""
+"""Core simulation of multi-segment transcripts (MSTs).
+
+An MST is a chain of genomic segments joined end to end. Each junction ("hop")
+connects the 3' end of one segment to the 5' end of the next, and has one of the
+four types in ``HOP_TYPES``:
+
+==== ======================== =====================================
+Type Chromosomes              Strands of the two joined segments
+==== ======================== =====================================
+ICRL same chromosome          same strand
+ICTL same chromosome          opposite strands
+ITPL different chromosomes    same strand
+ITTL different chromosomes    opposite strands
+==== ======================== =====================================
+
+"""
 
 import random
 from dataclasses import dataclass
@@ -15,10 +30,10 @@ from scanmst_simulator import LoggerType
 from .exception import NumberOfHopIsNotValidError
 
 # Supported hop types:
-#   ICRL: intra-chromosomal, same strand (formerly TDUP)
-#   ICTL: intra-chromosomal, opposite strand (formerly INV)
-#   ITPL: inter-chromosomal, two connected segments on the same strand (formerly TRA)
-#   ITTL: inter-chromosomal, two connected segments on different (opposite) strands (formerly TRA)
+#   ICRL: intra-chromosomal, same strand
+#   ICTL: intra-chromosomal, opposite strand
+#   ITPL: inter-chromosomal, two connected segments on the same strand
+#   ITTL: inter-chromosomal, two connected segments on different (opposite) strands
 HOP_TYPES: tuple[str, ...] = ("ICRL", "ICTL", "ITPL", "ITTL")
 
 
@@ -33,10 +48,31 @@ def obtain_microinsertion(max_length) -> str:
 
 @dataclass
 class Segment:
-    """Class to store the information of one segment.
+    """One genomic segment of an MST.
 
-    locus_strand: strand of segment related gene
-    strand: strand of this segment
+    Coordinates are 0-based genomic positions. ``p5_pos`` / ``p3_pos`` are the
+    segment's 5' and 3' ends *in transcript orientation*: on the '+' strand
+    ``p5_pos < p3_pos``, on the '-' strand ``p5_pos > p3_pos``. A junction joins
+    ``p3_pos`` of one segment to ``p5_pos`` of the next.
+
+    Attributes:
+        chrom: chromosome of the segment.
+        locus: gene the segment was taken from.
+        locus_strand: strand of that gene.
+        strand: strand the segment is read on (same as ``locus_strand`` here).
+        exons: genomic intervals making up the segment (exons, or a single
+            intron / intergenic interval).
+        p5_pos: 5' end, including any ``breakpoint_shift``.
+        p3_pos: 3' end, including any ``breakpoint_shift``.
+        p5_pos_wo_shift: 5' end at the exon boundary, before ``breakpoint_shift``.
+        p3_pos_wo_shift: 3' end at the exon boundary, before ``breakpoint_shift``.
+        wt_seq: wild-type (annotated) transcript sequence of the source gene.
+        mt_seq: sequence of this segment, in transcript orientation.
+        mt_len: length of ``mt_seq``.
+        wt_len: length of ``wt_seq``.
+        mst_type: hop type of the junction leaving this segment's 3' end
+            (None for the last segment of an MST).
+        insertion: microinsertion inserted at that junction, 5' to 3'.
     """
 
     chrom: str | None = None
@@ -53,11 +89,10 @@ class Segment:
     mt_len: int = 0
     wt_len: int = 0
     mst_type: str | None = None
-    # insertion is sequence from 5' to 3'
     insertion: str | None = None
 
     def __hash__(self) -> int:
-        """Hash a segment."""
+        """Hash a segment (used to detect duplicate multi-hop MSTs by their first segment)."""
         return (
             hash(self.chrom)
             ^ hash(self.p5_pos_wo_shift)
@@ -87,7 +122,12 @@ class Segment:
 
 
 class OneHop:
-    """Generate one-hop MST (GTF and FASTA)."""
+    """Generate single-hop and multi-hop MSTs from a parsed annotation.
+
+    The annotation dictionaries come from ``GTFReader``. Genes in
+    ``chrom_to_genes`` are ordered by genomic position, which the intra-
+    chromosomal hoppers rely on to pick a nearby partner gene.
+    """
 
     def __init__(
         self,
@@ -210,18 +250,27 @@ class OneHop:
         breakpoint_shift: int,
         mst_type: str | None = None,
     ) -> Segment:
-        """Generate segment according to locus type (exonic, intronic, intergenic).
+        """Generate one segment of a random transcript of ``locus``.
 
-        ..note: direction options: upstream OR downstream
-              * For exonic, upstream: upstream exons of selected annotated transcript
-                downstream: downstream exons of selected annotated transcript
-              * For intergenic, upstream: upstream intergenic region of selected gene
-                downstream: downstream intergenic region of selected gene
+        ``direction`` says which side of the junction the segment is on:
 
-              * breakpoint_shift > 0 : breakpoint moves to intronic region
-                breakpoint_shift < 0 : breakpoint moves to exonic region
-                breakpoint_shift = 0 : breakpoint locates at exon-intron boundaries
+        * ``"upstream"``: the segment *ends* at the junction. For exonic segments
+          this is the 5' part of the transcript (first exon up to an exon in the
+          first half of the transcript).
+        * ``"downstream"``: the segment *starts* at the junction. For exonic
+          segments this is the 3' part (an exon in the second half up to the
+          last exon).
 
+        For ``locus_type`` "intronic" one random intron is used, and for
+        "intergenic" the gene's upstream/downstream intergenic gap; both are
+        truncated to ``max_length`` bp.
+
+        ``breakpoint_shift`` moves the junction breakpoint of exonic segments:
+        0 keeps it at the exon-intron boundary, > 0 moves it up to that many bp
+        into the adjacent intron, < 0 up to that many bp into the exon.
+
+        Transcripts with fewer than 3 exons cannot be used; an empty
+        ``Segment()`` (``chrom`` None) is returned and the caller retries.
         """
         # sorted: set iteration order depends on PYTHONHASHSEED, which would make
         # runs with the same --seed irreproducible
@@ -236,6 +285,8 @@ class OneHop:
         if _num_exon <= 2:
             return Segment()
 
+        # WT sequence: the whole annotated transcript in transcript orientation
+        # (written to <prefix>.WT.fa); empty for intergenic segments
         wt_seq = ""
         if locus_type == "exonic" or locus_type == "intronic":
             if strand == "+":
@@ -246,15 +297,19 @@ class OneHop:
                     wt_seq += self.reference_io[exon.chrom][
                         exon.start : exon.end
                     ].reverse.complement.seq
-        # intergenic wt_seq == ''
 
         r_segment = []
         mt_seq = ""
         if locus_type == "exonic":
+            # The junction exon is drawn from the first half of the transcript for
+            # upstream segments and from the second half for downstream ones, so
+            # both kinds keep a reasonable number of exons. Exons are stored in
+            # genomic order, so on the '-' strand the halves are swapped.
             _upstream_choice_exon_num = round(_num_exon / 2)
             _downstream_choice_exon_num = _num_exon - _upstream_choice_exon_num
             if direction == "upstream":
                 if strand == "+":
+                    # '+' upstream: exons[0..k], junction after exon k
                     tgt_exon_index = random.choice(range(_upstream_choice_exon_num))
                     # list of GenomicInterval
                     _segment = self.trx_to_exons[_tgt_trx][: tgt_exon_index + 1]
@@ -265,6 +320,9 @@ class OneHop:
 
                     adjacent_intron = self.trx_to_introns[_tgt_trx][tgt_exon_index]
                     last_exon = self.trx_to_exons[_tgt_trx][tgt_exon_index]
+                    # breakpoint_shift > 0: extend the segment up to that many bp
+                    # into the adjacent intron; < 0: trim up to that many bp off
+                    # the junction exon (same pattern in the three branches below)
                     if breakpoint_shift > 0:
                         maximum_breakpoint_pos = min(
                             adjacent_intron.end,
@@ -295,6 +353,8 @@ class OneHop:
                     )
                 # strand (-)
                 else:
+                    # '-' upstream: exons[k..], read high -> low; junction at the
+                    # genomic start of exon k
                     tgt_exon_index = random.choice(
                         range(_downstream_choice_exon_num, _num_exon)
                     )
@@ -338,6 +398,7 @@ class OneHop:
             # downstream direction
             else:
                 if strand == "+":
+                    # '+' downstream: exons[k..], junction before exon k
                     tgt_exon_index = random.choice(
                         range(_upstream_choice_exon_num, _num_exon)
                     )
@@ -383,6 +444,8 @@ class OneHop:
                     )
                 # strand (-)
                 else:
+                    # '-' downstream: exons[0..k], read high -> low; junction at the
+                    # genomic end of exon k
                     tgt_exon_index = random.choice(range(_downstream_choice_exon_num))
                     _segment = self.trx_to_exons[_tgt_trx][: tgt_exon_index + 1]
                     for exon in _segment[::-1]:
@@ -425,10 +488,13 @@ class OneHop:
                     )
             r_segment = _segment
         elif locus_type == "intronic":
+            # one random intron of the transcript, regardless of direction
             _num_intron = len(self.trx_to_introns[_tgt_trx])
             tgt_intron_index = random.choice(range(_num_intron))
             # GenomicInterval
             _segment = self.trx_to_introns[_tgt_trx][tgt_intron_index]
+            # NOTE: truncates the shared annotation interval in place, so this
+            # intron stays shortened for later draws (same for intergenic below)
             if _segment.end - _segment.start > self.max_length:
                 _segment.end = _segment.start + self.max_length
             if strand == "+":
@@ -445,7 +511,8 @@ class OneHop:
             p5_pos_wo_shift, p3_pos_wo_shift = p5_pos, p3_pos
 
         elif locus_type == "intergenic":
-            # GenomicInterval
+            # the gene's intergenic gap on the requested side (hoppers only ask
+            # for "downstream"); see intergenicGTF.gene_to_intergenic_regions
             _segment = self.gene_to_intergenic[locus][direction]
             if _segment.end - _segment.start > self.max_length:
                 _segment.end = _segment.start + self.max_length
@@ -482,7 +549,28 @@ class OneHop:
     def _icrl_hopper(
         self, current_segments, locus_type, breakpoint_shift, with_microinsertion=False
     ) -> None:
-        """ICRL hopper (formerly TDUP): intra-chromosomal, same strand."""
+        """ICRL hopper (formerly TDUP): intra-chromosomal, same strand.
+
+        The partner gene is 2 to ``shift`` + 1 genes away on the same chromosome
+        and strand, on the 5' side of the current gene in transcription
+        direction. The 3' end of the current segment therefore joins a gene
+        that lies upstream of it, the back-splice-like order of a tandem
+        duplication.
+
+        Hoppers share one contract:
+
+        * ``current_segments`` empty: start a new MST by appending two segments,
+          an exonic "upstream" segment of a random gene and a "downstream"
+          segment (of ``locus_type``) of the partner gene.
+        * otherwise: extend the MST by one "downstream" segment, joined to the
+          last segment; that segment's ``mst_type`` (and microinsertion) is set
+          to this hop.
+
+        Each call makes a single attempt (the ``while flag`` loops run once) and
+        silently appends nothing if the attempt fails, e.g. no suitable partner,
+        a transcript with < 3 exons, or a blacklist/VNTR overlap; the callers
+        retry until the MST has the expected number of segments.
+        """
         flag = True
         if not current_segments:
             _select_chrom = random.choice(self.available_chroms)
@@ -503,6 +591,8 @@ class OneHop:
                     mst_type="ICRL",
                 )
 
+                # partner on the 5' side in transcription direction: lower
+                # index (genes are sorted by position) for '+', higher for '-'
                 _shift = random.choice(range(2, 2 + self.shift))
                 _locus_type = locus_type
                 if _select_strand1 == "+":
@@ -526,7 +616,7 @@ class OneHop:
                             and self.is_allowed_region(_segment1)
                             and self.is_allowed_region(_segment2)
                         ):
-                            # add microinsertion
+                            # microinsertion at the junction segment1 -> segment2
                             if with_microinsertion:
                                 _segment1.insertion = obtain_microinsertion(
                                     self.max_microinsertion_length
@@ -536,7 +626,9 @@ class OneHop:
                             flag = False
                 flag = False
         else:
-            # add microinsertion
+            # Extend an existing MST. The last segment's microinsertion and
+            # mst_type are set before knowing whether this attempt succeeds; a
+            # failed attempt is followed by another hop call that overwrites them.
             if with_microinsertion:
                 current_segments[-1].insertion = obtain_microinsertion(
                     self.max_microinsertion_length
@@ -555,6 +647,8 @@ class OneHop:
             gene_num_on_select_chrom = len(self.chrom_to_genes[_select_chrom])
             flag = True
             while flag:
+                # partner on the 5' side in transcription direction: lower
+                # index (genes are sorted by position) for '+', higher for '-'
                 _shift = random.choice(range(2, 2 + self.shift))
                 _locus_type = locus_type
                 if _select_strand1 == "+":
@@ -583,7 +677,12 @@ class OneHop:
     def _ictl_hopper(
         self, current_segments, locus_type, breakpoint_shift, with_microinsertion=False
     ) -> None:
-        """ICTL hopper (formerly INV): intra-chromosomal, opposite strand."""
+        """ICTL hopper (formerly INV): intra-chromosomal, opposite strand.
+
+        The partner gene is 2 to ``shift`` + 1 genes away on either side on the
+        same chromosome and must be on the opposite strand, as with an
+        inversion. See ``_icrl_hopper`` for the contract shared by all hoppers.
+        """
         flag = True
         if not current_segments:
             _select_chrom = random.choice(self.available_chroms)
@@ -604,6 +703,7 @@ class OneHop:
                     mst_type="ICTL",
                 )
 
+                # partner 2..shift+1 genes away on either side
                 _shift = random.choice(
                     [-x for x in range(2, 2 + self.shift)]
                     + list(range(2, 2 + self.shift))
@@ -628,7 +728,7 @@ class OneHop:
                             and self.is_allowed_region(_segment1)
                             and self.is_allowed_region(_segment2)
                         ):
-                            # add microinsertion
+                            # microinsertion at the junction segment1 -> segment2
                             if with_microinsertion:
                                 _segment1.insertion = obtain_microinsertion(
                                     self.max_microinsertion_length
@@ -638,7 +738,9 @@ class OneHop:
                             flag = False
                 flag = False
         else:
-            # add microinsertion
+            # Extend an existing MST. The last segment's microinsertion and
+            # mst_type are set before knowing whether this attempt succeeds; a
+            # failed attempt is followed by another hop call that overwrites them.
             if with_microinsertion:
                 current_segments[-1].insertion = obtain_microinsertion(
                     self.max_microinsertion_length
@@ -657,6 +759,7 @@ class OneHop:
 
             flag = True
             while flag:
+                # partner 2..shift+1 genes away on either side
                 _shift = random.choice(
                     [-x for x in range(2, 2 + self.shift)]
                     + list(range(2, 2 + self.shift))
@@ -691,7 +794,10 @@ class OneHop:
         same_strand: bool,
         mst_type: str,
     ) -> None:
-        """Inter-chromosomal hopper (formerly TRA).
+        """Inter-chromosomal hopper (formerly TRA), shared by ITPL and ITTL.
+
+        The partner gene is a random gene on a different chromosome. See
+        ``_icrl_hopper`` for the contract shared by all hoppers.
 
         :param same_strand: True (ITPL) requires the two connected segments on the
                             same strand; False (ITTL) requires different strands.
@@ -699,10 +805,12 @@ class OneHop:
         """
 
         def _strand_ok(strand1, strand2) -> bool:
+            """Apply the ITPL/ITTL strand rule to the two joined segments."""
             return (strand1 == strand2) if same_strand else (strand1 != strand2)
 
         flag = True
         if not current_segments:
+            # two distinct chromosomes, one random gene on each
             _select_chrom1, _select_chrom2 = random.sample(self.available_chroms, k=2)
             while flag:
                 _select_gene1, _select_strand1 = random.choice(
@@ -735,7 +843,7 @@ class OneHop:
                     and self.is_allowed_region(_segment1)
                     and self.is_allowed_region(_segment2)
                 ):
-                    # add microinsertion
+                    # microinsertion at the junction segment1 -> segment2
                     if with_microinsertion:
                         _segment1.insertion = obtain_microinsertion(
                             self.max_microinsertion_length
@@ -745,7 +853,9 @@ class OneHop:
                     flag = False
                 flag = False
         else:
-            # add microinsertion
+            # Extend an existing MST. The last segment's microinsertion and
+            # mst_type are set before knowing whether this attempt succeeds; a
+            # failed attempt is followed by another hop call that overwrites them.
             if with_microinsertion:
                 current_segments[-1].insertion = obtain_microinsertion(
                     self.max_microinsertion_length
@@ -811,7 +921,11 @@ class OneHop:
         locus_type: str,
         with_microinsertion: bool = False,
     ) -> list[Segment]:
-        """Generate a one-hop MST event.
+        """Generate one single-hop MST (two segments) of the given hop type.
+
+        Retries until the hopper produced two segments that pass the length
+        filters: every segment's MT sequence >= ``min_length`` and both the total
+        MT and the total WT length > ``minimum_length``.
 
         .. note:: hop types: ICRL, ICTL, ITPL, ITTL (see HOP_TYPES)
                   locus_type_choices = ["exonic", "intronic", "intergenic"]
@@ -850,10 +964,15 @@ class OneHop:
     def multi_hop_generator(
         self, num_of_hops: int, with_microinsertion: bool = False
     ) -> list:
-        """Generate a multi-hop MST event.
+        """Generate one MST with ``num_of_hops`` junctions (``num_of_hops`` + 1 segments).
 
-        .. note::
-              Each hop type is drawn uniformly from HOP_TYPES (25% each).
+        Each hop calls a hopper with a type drawn uniformly from HOP_TYPES (25%
+        each) and a locus type of "intronic" or "intergenic". The first call
+        appends two segments and every later successful call one more, so the
+        MST is complete at ``1 + num_of_hops`` segments. Failed hops append
+        nothing; the partial chain is kept and extended on the next pass. A
+        complete chain failing the length filters (see ``one_hop_generator``)
+        is discarded and rebuilt from scratch.
         """
         candidate_hop_types = HOP_TYPES
         candidate_locus_types = ["intronic", "intergenic"]
@@ -892,7 +1011,11 @@ class OneHop:
 
     @staticmethod
     def breakpoints_two_segments(two_segments: list[Segment]) -> str:
-        """Breakpoints of two adjacent segments."""
+        """Key identifying the junction between two adjacent segments.
+
+        Uses the exon-boundary positions (before ``breakpoint_shift``), so two
+        single-hop MSTs at the same exon junction count as duplicates.
+        """
         segment1, segment2 = two_segments[:2]
         return f"{segment1.chrom},{segment1.p3_pos_wo_shift},{segment2.chrom},{segment2.p5_pos_wo_shift}"
 
@@ -905,7 +1028,15 @@ class OneHop:
         locus_type: str | None = None,
         with_microinsertion: bool = False,
     ) -> dict:
-        """Generate transcripts."""
+        """Generate ``num_of_transcripts`` distinct MSTs.
+
+        Returns ``{transcript_id: [Segment, ...]}`` with string IDs counting up
+        from ``transcripts_start_id``. ``num_of_hops == 1`` generates single-hop
+        MSTs of ``hop_type`` / ``locus_type`` (both required); larger values
+        generate multi-hop MSTs with random hop types. Duplicates are skipped:
+        single-hop MSTs by their junction position, multi-hop MSTs by their
+        first segment.
+        """
         transcripts_dict = {}
         # single-hop: breakpoint strings; multi-hop: hash of the first segment
         hash_table: set[str | int] = set()

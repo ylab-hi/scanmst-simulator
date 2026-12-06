@@ -309,13 +309,14 @@ def test_vcf_and_gtf_use_new_types(genome, tmp_path, hop_type):
     for t in HOP_TYPES:
         assert f"##ALT=<ID={t}," in text
     body = [line for line in text.splitlines() if not line.startswith("#")]
-    svtypes = {
+    linktypes = {
         field.split("=")[1]
         for line in body
         for field in line.split("\t")[7].split(";")
-        if field.startswith("SVTYPE=")
+        if field.startswith("LINKTYPE=")
     }
-    assert svtypes == {hop_type}
+    assert linktypes == {hop_type}
+    assert "##INFO=<ID=LINKTYPE," in text and "SVTYPE" not in text
     assert f"\t<{hop_type}>\t" in text
     # microinsertion is reported ScanMST-style as INSSEQ on the junction record,
     # not as a separate INS record
@@ -323,7 +324,7 @@ def test_vcf_and_gtf_use_new_types(genome, tmp_path, hop_type):
         '##INFO=<ID=INSSEQ,Number=1,Type=String,Description="MicroInsertion sequence">'
         in text
     )
-    assert "<INS>" not in text and "SVTYPE=INS" not in text
+    assert "<INS>" not in text and "LINKTYPE=INS" not in text
     assert len(body) == len(trx)
     expected = {}
     for segments in trx.values():
@@ -336,7 +337,7 @@ def test_vcf_and_gtf_use_new_types(genome, tmp_path, hop_type):
         assert re.fullmatch("[ACGT]+", info["INSSEQ"])
         assert info["INSSEQ"] == expected[(fields[0], fields[1])]
     for old in OLD_TYPES:
-        assert f"SVTYPE={old};" not in text and f"<{old}>" not in text
+        assert f"LINKTYPE={old};" not in text and f"<{old}>" not in text
     if hop_type in ("ITPL", "ITTL"):
         assert all("SVLEN=0;" in line for line in body if f"<{hop_type}>" in line)
 

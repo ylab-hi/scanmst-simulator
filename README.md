@@ -20,7 +20,7 @@ Hop (junction) types:
   [Severus](https://github.com/KolmogorovLab/Severus/tree/main/vntrs) is bundled and used by default;
   use `--vntr FILE` (BED or BED.gz) for another file.
 - `-b/--blacklist FILE` additionally removes events overlapping user-defined problematic regions.
-- Output: `<prefix>.vcf` (SVTYPE/ALT use the hop type names above; with `--with-microinsertion`
+- Output: `<prefix>.vcf` (LINKTYPE/ALT use the hop type names above; with `--with-microinsertion`
   the inserted sequence is in the junction's `INSSEQ` INFO field, `INSSEQ=.` otherwise, as in ScanMST), `<prefix>.gtf`
   (with `segment_id` attributes), `<prefix>.WT.fa`, `<prefix>.MT.fa`.
 

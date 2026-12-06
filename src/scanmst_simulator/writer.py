@@ -56,7 +56,7 @@ class SimVCFWriter:
 
     reserved_info = {
         "SVMETHOD": "String",
-        "SVTYPE": "String",
+        "LINKTYPE": "String",
         "STRAND1": "String",
         "STRAND2": "String",
         "SVLEN": "Integer",
@@ -82,7 +82,7 @@ class SimVCFWriter:
         "representing the ratio of reads showing the alternative allele to all reads",
         "PSO": "Estimated Percent splice-out in the range (0,1], "
         "representing the percentage of MSTs",
-        "SVTYPE": "The type of event, ICRL, ICTL, ITPL, ITTL.",
+        "LINKTYPE": "The type of event, ICRL, ICTL, ITPL, ITTL.",
         "INSSEQ": "MicroInsertion sequence",
         "SVLEN": "Difference in length between REF and ALT alleles",
         "CHR2": "Chromosome for END coordinate in case of a translocation",
@@ -303,7 +303,7 @@ def get_vcf_features_from_segments(
             ".",
             ".",
             (
-                f"SVTYPE={current_node.mst_type};"
+                f"LINKTYPE={current_node.mst_type};"
                 f"CHR2={_chrom2};END={_pos2 + 1};"
                 f"SVLEN={sv_distance};"
                 f"STRAND1={current_node.strand};STRAND2={next_node.strand};"
@@ -340,7 +340,7 @@ def _get_vcf_features_from_segments(
                 "POS": f"{_pos1 + 1}",
                 "REF": ".",
                 "ALT": f"<{current_node.mst_type}>",
-                "SVTYPE": current_node.mst_type,
+                "LINKTYPE": current_node.mst_type,
                 "CHR2": _chrom2,
                 "END": f"{_pos2 + 1}",
                 "SVLEN": f"{sv_distance}",
@@ -358,7 +358,7 @@ def _get_vcf_features_from_segments(
 def vcf_feature_transformer(feature_dict: dict, idx: int) -> list[str]:
     """VCF feature transformer."""
     info_field = (
-        f'SVTYPE={feature_dict["SVTYPE"]};'
+        f'LINKTYPE={feature_dict["LINKTYPE"]};'
         f'CHR2={feature_dict["CHR2"]};END={feature_dict["END"]};'
         f'SVLEN={feature_dict["SVLEN"]};'
         f'STRAND1={feature_dict["STRAND1"]};STRAND2={feature_dict["STRAND2"]};'

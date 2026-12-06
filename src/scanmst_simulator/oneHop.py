@@ -145,7 +145,7 @@ class OneHop:
         max_length: int = 300,
         min_length: int = 200,
         minimum_length: int = 400,
-        max_microinsertion_length: int = 60,
+        max_microinsertion_length: int = 20,
         seed: int | None = None,
     ) -> None:
         """Initialize OneHop.

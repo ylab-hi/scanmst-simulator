@@ -44,7 +44,7 @@ class SimulatorOptions:
     max_len: int = 300
     min_len: int = 200
     minimum_length: int = 400
-    maximum_microinsertion_length: int = 60
+    maximum_microinsertion_length: int = 20
     with_microinsertion: bool = False
     event_type_choices: tuple[str, ...] = HOP_TYPES
     event_type: str = "ICRL"

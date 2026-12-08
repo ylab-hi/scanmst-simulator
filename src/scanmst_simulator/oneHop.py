@@ -495,9 +495,11 @@ class OneHop:
             _num_intron = len(self.trx_to_introns[_tgt_trx])
             tgt_intron_index = random.choice(range(_num_intron))
             # GenomicInterval
-            _segment = self.trx_to_introns[_tgt_trx][tgt_intron_index]
-            # NOTE: truncates the shared annotation interval in place, so this
-            # intron stays shortened for later draws (same for intergenic below)
+            # copy: truncating the shared annotation interval in place would
+            # shorten this intron for every later draw, and exonic segments next
+            # to it would then take their breakpoint_shift extension from the
+            # wrong bases (same for intergenic below)
+            _segment = self.trx_to_introns[_tgt_trx][tgt_intron_index].copy()
             if _segment.end - _segment.start > self.max_length:
                 _segment.end = _segment.start + self.max_length
             if strand == "+":
@@ -516,7 +518,7 @@ class OneHop:
         elif locus_type == "intergenic":
             # the gene's intergenic gap on the requested side (hoppers only ask
             # for "downstream"); see intergenicGTF.gene_to_intergenic_regions
-            _segment = self.gene_to_intergenic[locus][direction]
+            _segment = self.gene_to_intergenic[locus][direction].copy()
             if _segment.end - _segment.start > self.max_length:
                 _segment.end = _segment.start + self.max_length
             if strand == "+":

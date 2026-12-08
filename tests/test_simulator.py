@@ -515,3 +515,54 @@ def test_cli_multi_locus_types():
         )
     with pytest.raises(SystemExit):
         parser.parse_args(base + ["--multi-locus-types", "utr"])
+
+
+def _interval_snapshot(genome):
+    introns = {
+        trx: [(iv.start, iv.end) for iv in ivs]
+        for trx, ivs in genome["trx_to_introns"].items()
+    }
+    intergenic = {
+        gene: {side: (iv.start, iv.end) for side, iv in sides.items()}
+        for gene, sides in genome["gene_to_intergenic"].items()
+    }
+    return introns, intergenic
+
+
+def _shifted_exonic_ref_seq(one_hop, segment):
+    """Reference of an exonic segment's rows, stretched to p5_pos / p3_pos.
+
+    Rows are the unshifted exons in genomic order; p5_pos / p3_pos include the
+    breakpoint_shift ('+': p5 = genomic left end, p3 = right end; '-': swapped).
+    """
+    rows = [(iv.chrom, iv.start, iv.end) for iv in segment.exons]
+    if segment.strand == "+":
+        left, right = segment.p5_pos, segment.p3_pos
+    else:
+        left, right = segment.p3_pos, segment.p5_pos
+    rows[0] = (rows[0][0], left, rows[0][2])
+    rows[-1] = (rows[-1][0], rows[-1][1], right)
+    seq = "".join(one_hop.reference_io[c][s:e].seq for c, s, e in rows)
+    return seq if segment.strand == "+" else reverse_complement(seq)
+
+
+def test_intronic_intergenic_draws_do_not_modify_annotation(genome):
+    """Intronic/intergenic draws leave the annotation intervals untouched.
+
+    Truncating a segment to max_length must not shorten the shared interval:
+    later exonic segments next to such an intron would take their
+    breakpoint_shift extension from the wrong bases.
+    """
+    before = _interval_snapshot(genome)
+    one_hop = make_onehop(genome, max_length=INTRON_LEN // 2, breakpoint_shift=50)
+    trx = one_hop.transcripts_generator(
+        num_of_hops=2, num_of_transcripts=60, locus_type="random"
+    )
+    assert _interval_snapshot(genome) == before
+    n_exonic = 0
+    for segments in trx.values():
+        for seg in segments:
+            if locus_type_of(genome, seg) == "exonic":
+                n_exonic += 1
+                assert seg.mt_seq == _shifted_exonic_ref_seq(one_hop, seg), seg
+    assert n_exonic >= 60

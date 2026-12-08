@@ -36,6 +36,9 @@ from .exception import NumberOfHopIsNotValidError
 #   ITTL: inter-chromosomal, two connected segments on different (opposite) strands
 HOP_TYPES: tuple[str, ...] = ("ICRL", "ICTL", "ITPL", "ITTL")
 
+# locus types a segment can be drawn from
+LOCUS_TYPES: tuple[str, ...] = ("exonic", "intronic", "intergenic")
+
 
 def obtain_microinsertion(max_length) -> str:
     """Obtain random microinsertion sequence."""
@@ -962,12 +965,18 @@ class OneHop:
         return total_segments
 
     def multi_hop_generator(
-        self, num_of_hops: int, with_microinsertion: bool = False
+        self,
+        num_of_hops: int,
+        with_microinsertion: bool = False,
+        locus_type: str = "random",
     ) -> list:
         """Generate one MST with ``num_of_hops`` junctions (``num_of_hops`` + 1 segments).
 
         Each hop calls a hopper with a type drawn uniformly from HOP_TYPES (25%
-        each) and a locus type of "intronic" or "intergenic". The first call
+        each). Segment 1 is always exonic; the locus type of every later
+        segment is ``locus_type`` ("exonic", "intronic" or "intergenic"), or,
+        with ``locus_type="random"``, drawn per hop from LOCUS_TYPES (1/3
+        each). The first call
         appends two segments and every later successful call one more, so the
         MST is complete at ``1 + num_of_hops`` segments. Failed hops append
         nothing; the partial chain is kept and extended on the next pass. A
@@ -975,7 +984,14 @@ class OneHop:
         is discarded and rebuilt from scratch.
         """
         candidate_hop_types = HOP_TYPES
-        candidate_locus_types = ["intronic", "intergenic"]
+        if locus_type == "random":
+            candidate_locus_types: tuple[str, ...] = LOCUS_TYPES
+        elif locus_type in LOCUS_TYPES:
+            candidate_locus_types = (locus_type,)
+        else:
+            raise ValueError(
+                f"locus_type must be 'random' or one of {LOCUS_TYPES}, got {locus_type!r}"
+            )
 
         total_segments: list[Segment] = []
         flag = True
@@ -1033,7 +1049,8 @@ class OneHop:
         Returns ``{transcript_id: [Segment, ...]}`` with string IDs counting up
         from ``transcripts_start_id``. ``num_of_hops == 1`` generates single-hop
         MSTs of ``hop_type`` / ``locus_type`` (both required); larger values
-        generate multi-hop MSTs with random hop types. Duplicates are skipped:
+        generate multi-hop MSTs with random hop types, where ``locus_type``
+        (default "random") sets the locus type of segments 2 onwards. Duplicates are skipped:
         single-hop MSTs by their junction position, multi-hop MSTs by their
         first segment.
         """
@@ -1064,7 +1081,7 @@ class OneHop:
             count = 1
             while flag:
                 segment_list = self.multi_hop_generator(
-                    num_of_hops, with_microinsertion
+                    num_of_hops, with_microinsertion, locus_type or "random"
                 )
                 first_segment_hash_value = hash(segment_list[0])
                 if first_segment_hash_value not in hash_table:

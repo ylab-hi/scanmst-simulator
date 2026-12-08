@@ -133,6 +133,7 @@ def multi_hop_generator(
     with_microinsertion: bool,
     seed: int | None,
     logger: LoggerType,
+    locus_type: str = "random",
 ):
     """Generate multi-hop MST events."""
     gtf = GTFReader(input_gtf=annotation_gtf, reference=reference, logger=logger)
@@ -171,6 +172,7 @@ def multi_hop_generator(
         num_of_transcripts=num_of_transcripts,
         transcripts_start_id=transcripts_start_id,
         with_microinsertion=with_microinsertion,
+        locus_type=locus_type,
     )
 
     to_wt_and_mt_fasta(input_dict=mst_dict, output_prefix=output_prefix)

@@ -14,6 +14,7 @@ from . import __version__
 from .main import multi_hop_generator
 from .main import single_hop_generator
 from .oneHop import HOP_TYPES
+from .oneHop import LOCUS_TYPES
 
 
 @dataclass
@@ -48,8 +49,10 @@ class SimulatorOptions:
     with_microinsertion: bool = False
     event_type_choices: tuple[str, ...] = HOP_TYPES
     event_type: str = "ICRL"
-    locus_type_choices: tuple[str, ...] = ("exonic", "intronic", "intergenic")
+    locus_type_choices: tuple[str, ...] = LOCUS_TYPES
     locus_type: str = "exonic"
+    multi_locus_type_choices: tuple[str, ...] = ("random", *LOCUS_TYPES)
+    multi_locus_types: str = "random"
     seed: int | None = None
 
 
@@ -209,7 +212,18 @@ def parse_args() -> argparse.ArgumentParser:
         dest="locus_type",
         choices=SimulatorOptions.locus_type_choices,
         default=SimulatorOptions.locus_type,
-        help="The locus type in one-hop MST generation",
+        help="The locus type of segment 2 in single-hop MST generation (-c single) "
+        "(default: %(default)s)",
+    )
+    parser.add_argument(
+        "--multi-locus-types",
+        action="store",
+        dest="multi_locus_types",
+        choices=SimulatorOptions.multi_locus_type_choices,
+        default=SimulatorOptions.multi_locus_types,
+        help="The locus type of segments 2 onwards in multi-hop MST generation "
+        "(-c multiple); segment 1 is always exonic. 'random' draws exonic, intronic "
+        "or intergenic (1/3 each) for every segment (default: %(default)s)",
     )
 
     parser.add_argument(
@@ -289,6 +303,7 @@ def cli(options: argparse.Namespace | SimulatorOptions) -> None:
             with_microinsertion=options.with_microinsertion,
             seed=options.seed,
             logger=logger,
+            locus_type=options.multi_locus_types,
         )
 
     logger.info("scanmst-simulator running done")

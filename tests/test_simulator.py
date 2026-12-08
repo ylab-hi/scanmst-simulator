@@ -13,6 +13,7 @@ from scanmst_simulator.cli import parse_args
 from scanmst_simulator.helper import bed_to_interval_tree
 from scanmst_simulator.helper import default_vntr_bed
 from scanmst_simulator.oneHop import HOP_TYPES
+from scanmst_simulator.oneHop import LOCUS_TYPES
 from scanmst_simulator.oneHop import OneHop
 from scanmst_simulator.oneHop import Segment
 from scanmst_simulator.utils import reverse_complement
@@ -432,3 +433,85 @@ def test_multi_hop_vcf(genome, tmp_path):
     body = [line for line in vcf.read_text().splitlines() if not line.startswith("#")]
     svtypes = {line.split("\t")[4].strip("<>") for line in body}
     assert svtypes <= set(HOP_TYPES) and len(svtypes) >= 3
+
+
+def locus_type_of(genome, segment):
+    """Classify a segment as exonic/intronic/intergenic from its intervals."""
+    (trx,) = genome["gene_to_trx"][segment.locus]
+    exons = genome["trx_to_exons"][trx]
+    introns = genome["trx_to_introns"][trx]
+
+    def inside(iv, pool):
+        return any(iv.start >= p.start and iv.end <= p.end for p in pool)
+
+    if all(inside(iv, exons) for iv in segment.exons):
+        return "exonic"
+    if len(segment.exons) == 1 and inside(segment.exons[0], introns):
+        return "intronic"
+    chrom, start, end = genome["gene_spans"][segment.locus]
+    (iv,) = segment.exons
+    assert iv.chrom == chrom and (iv.end <= start or iv.start >= end), segment
+    return "intergenic"
+
+
+@pytest.mark.parametrize("locus_type", ["random", *LOCUS_TYPES])
+def test_multi_hop_locus_type_draw(genome, locus_type):
+    """'random' draws each locus type with 1/3 chance; a fixed type is always used."""
+    one_hop = make_onehop(genome)
+    calls = Counter()
+
+    def _hop(current, locus_type, breakpoint_shift, with_microinsertion=False):
+        calls[locus_type] += 1
+        new = [Segment(mt_len=1000, wt_len=1000, mst_type="ICRL")]
+        if not current:
+            new.append(Segment(mt_len=1000, wt_len=1000))
+        current.extend(new)
+
+    one_hop.function_dict = {name: _hop for name in HOP_TYPES}
+    random.seed(123)
+    n = 6000
+    for _ in range(n):
+        one_hop.multi_hop_generator(num_of_hops=1, locus_type=locus_type)
+    assert sum(calls.values()) == n
+    if locus_type == "random":
+        assert set(calls) == set(LOCUS_TYPES)
+        for name in LOCUS_TYPES:
+            assert abs(calls[name] / n - 1 / 3) < 0.02, calls
+    else:
+        assert set(calls) == {locus_type}
+
+
+def test_multi_hop_locus_type_invalid(genome):
+    with pytest.raises(ValueError):
+        make_onehop(genome).multi_hop_generator(num_of_hops=2, locus_type="utr")
+
+
+@pytest.mark.parametrize("locus_type", ["random", *LOCUS_TYPES])
+def test_multi_hop_segment_locus_types(genome, locus_type):
+    """Segment 1 is exonic; segments 2+ follow the requested locus type."""
+    one_hop = make_onehop(genome)
+    trx = one_hop.transcripts_generator(
+        num_of_hops=3, num_of_transcripts=15, locus_type=locus_type
+    )
+    seen = Counter()
+    for segments in trx.values():
+        assert len(segments) == 4
+        assert locus_type_of(genome, segments[0]) == "exonic"
+        for seg in segments[1:]:
+            seen[locus_type_of(genome, seg)] += 1
+    if locus_type == "random":
+        assert set(seen) == set(LOCUS_TYPES), seen
+    else:
+        assert set(seen) == {locus_type}, seen
+
+
+def test_cli_multi_locus_types():
+    parser = parse_args()
+    base = ["-g", "a.gtf", "-r", "ref.fa"]
+    assert parser.parse_args(base).multi_locus_types == "random"
+    for t in ("random", *LOCUS_TYPES):
+        assert (
+            parser.parse_args(base + ["--multi-locus-types", t]).multi_locus_types == t
+        )
+    with pytest.raises(SystemExit):
+        parser.parse_args(base + ["--multi-locus-types", "utr"])

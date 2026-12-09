@@ -8,8 +8,10 @@ from collections import Counter
 import HTSeq  # type: ignore
 import pytest
 from bx.intervals.intersection import IntervalTree
+from pyfaidx import FastaNotFoundError
 
 from scanmst_simulator.cli import parse_args
+from scanmst_simulator.exception import NumberOfHopIsNotValidError
 from scanmst_simulator.helper import bed_to_interval_tree
 from scanmst_simulator.helper import default_vntr_bed
 from scanmst_simulator.oneHop import HOP_TYPES
@@ -566,3 +568,338 @@ def test_intronic_intergenic_draws_do_not_modify_annotation(genome):
                 n_exonic += 1
                 assert seg.mt_seq == _shifted_exonic_ref_seq(one_hop, seg), seg
     assert n_exonic >= 60
+
+
+@pytest.mark.parametrize("direction", ["upstream", "downstream"])
+@pytest.mark.parametrize("strand", ["+", "-"])
+@pytest.mark.parametrize(
+    "bp_shift", [-1, -45, -(EXON_LEN + 50), 1, 45, INTRON_LEN + 50]
+)
+def test_gen_segment_breakpoint_shifts(genome, direction, strand, bp_shift):
+    """Negative and positive breakpoint shifts keep sequences aligned with breakpoints."""
+    one_hop = make_onehop(genome, breakpoint_shift=bp_shift)
+    locus = next(g for g, s in genome["chrom_to_genes"]["chr1"] if s == strand)
+    for _ in range(25):
+        seg = one_hop.gen_segment(
+            locus=locus,
+            strand=strand,
+            locus_type="exonic",
+            direction=direction,
+            breakpoint_shift=bp_shift,
+        )
+        assert seg.mt_seq == _shifted_exonic_ref_seq(one_hop, seg)
+        assert seg.mt_len == len(seg.mt_seq)
+        if direction == "upstream":
+            assert seg.p5_pos == seg.p5_pos_wo_shift
+            if strand == "+" and bp_shift > 0:
+                assert (
+                    seg.p3_pos_wo_shift
+                    <= seg.p3_pos
+                    < seg.p3_pos_wo_shift + min(INTRON_LEN, bp_shift)
+                )
+            elif strand == "+" and bp_shift < 0:
+                assert (
+                    max(seg.exons[-1].start, seg.p3_pos_wo_shift + bp_shift)
+                    <= seg.p3_pos
+                    < seg.p3_pos_wo_shift
+                )
+            elif strand == "-" and bp_shift > 0:
+                assert (
+                    seg.p3_pos_wo_shift - min(INTRON_LEN, bp_shift)
+                    <= seg.p3_pos
+                    < seg.p3_pos_wo_shift
+                )
+            else:
+                assert (
+                    seg.p3_pos_wo_shift
+                    <= seg.p3_pos
+                    < min(seg.exons[0].end, seg.p3_pos_wo_shift - bp_shift)
+                )
+        else:
+            assert seg.p3_pos == seg.p3_pos_wo_shift
+            if strand == "+" and bp_shift > 0:
+                assert (
+                    seg.p5_pos_wo_shift - min(INTRON_LEN, bp_shift)
+                    <= seg.p5_pos
+                    < seg.p5_pos_wo_shift
+                )
+            elif strand == "+" and bp_shift < 0:
+                assert (
+                    seg.p5_pos_wo_shift
+                    <= seg.p5_pos
+                    < min(seg.exons[0].end, seg.p5_pos_wo_shift - bp_shift)
+                )
+            elif strand == "-" and bp_shift > 0:
+                assert (
+                    seg.p5_pos_wo_shift
+                    <= seg.p5_pos
+                    < seg.p5_pos_wo_shift + min(INTRON_LEN, bp_shift)
+                )
+            else:
+                assert (
+                    max(seg.exons[-1].start, seg.p5_pos_wo_shift + bp_shift)
+                    <= seg.p5_pos
+                    < seg.p5_pos_wo_shift
+                )
+
+
+@pytest.mark.parametrize("strand", ["+", "-"])
+@pytest.mark.parametrize("locus_type", LOCUS_TYPES)
+def test_wt_and_mt_sequences_by_locus_type_and_strand(genome, strand, locus_type):
+    max_len = 90
+    one_hop = make_onehop(genome, max_length=max_len)
+    locus = next(g for g, s in genome["chrom_to_genes"]["chr1"] if s == strand)
+    (trx_id,) = genome["gene_to_trx"][locus]
+    exons = genome["trx_to_exons"][trx_id]
+    raw_wt = "".join(one_hop.reference_io[e.chrom][e.start : e.end].seq for e in exons)
+    expected_wt = raw_wt if strand == "+" else reverse_complement(raw_wt)
+
+    seg = one_hop.gen_segment(
+        locus=locus,
+        strand=strand,
+        locus_type=locus_type,
+        direction="downstream",
+        breakpoint_shift=0,
+    )
+    if locus_type == "intergenic":
+        assert seg.wt_seq == ""
+        assert seg.wt_len == 0
+    else:
+        assert seg.wt_seq == expected_wt
+        assert seg.wt_len == N_EXONS * EXON_LEN
+
+    if locus_type in ("intronic", "intergenic"):
+        assert seg.mt_len == max_len
+        (iv,) = seg.exons
+        raw_mt = one_hop.reference_io[iv.chrom][iv.start : iv.end].seq
+        if strand == "+":
+            assert (seg.p5_pos, seg.p3_pos) == (iv.start, iv.end)
+            assert seg.p5_pos < seg.p3_pos
+            assert seg.mt_seq == raw_mt
+        else:
+            assert (seg.p5_pos, seg.p3_pos) == (iv.end, iv.start)
+            assert seg.p5_pos > seg.p3_pos
+            assert seg.mt_seq == reverse_complement(raw_mt)
+
+
+def test_intra_chromosomal_shift_distance_and_direction(genome):
+    shift = 4
+    gene_index = {
+        chrom: {g: idx for idx, (g, _s) in enumerate(genes)}
+        for chrom, genes in genome["chrom_to_genes"].items()
+    }
+    one_hop = make_onehop(genome, shift=shift)
+    icrl_trx = one_hop.transcripts_generator(
+        num_of_hops=1, num_of_transcripts=25, hop_type="ICRL", locus_type="exonic"
+    )
+    ictl_trx = one_hop.transcripts_generator(
+        num_of_hops=1, num_of_transcripts=25, hop_type="ICTL", locus_type="exonic"
+    )
+    multi_trx = one_hop.transcripts_generator(num_of_hops=3, num_of_transcripts=30)
+
+    def check_pair(seg1, seg2):
+        if seg1.mst_type == "ICRL":
+            idx1 = gene_index[seg1.chrom][seg1.locus]
+            idx2 = gene_index[seg2.chrom][seg2.locus]
+            delta = (idx1 - idx2) if seg1.strand == "+" else (idx2 - idx1)
+            assert 2 <= delta <= shift + 1
+        elif seg1.mst_type == "ICTL":
+            idx1 = gene_index[seg1.chrom][seg1.locus]
+            idx2 = gene_index[seg2.chrom][seg2.locus]
+            assert 2 <= abs(idx2 - idx1) <= shift + 1
+            assert seg1.strand != seg2.strand
+
+    for segs in (
+        list(icrl_trx.values()) + list(ictl_trx.values()) + list(multi_trx.values())
+    ):
+        for seg1, seg2 in zip(segs[:-1], segs[1:], strict=True):
+            check_pair(seg1, seg2)
+
+
+def test_multi_hop_with_microinsertion(genome):
+    one_hop = make_onehop(genome, max_microinsertion_length=12)
+    trx = one_hop.transcripts_generator(
+        num_of_hops=3, num_of_transcripts=20, with_microinsertion=True
+    )
+    for segments in trx.values():
+        assert len(segments) == 4
+        for seg in segments[:-1]:
+            assert seg.mst_type in HOP_TYPES
+            assert seg.insertion is not None
+            assert re.fullmatch("[ATCG]{1,12}", seg.insertion)
+        assert segments[-1].mst_type is None
+        assert segments[-1].insertion is None
+
+
+def test_length_filters_and_multihop_rebuild(genome):
+    """Single-hop and multi-hop generators discard chains failing length thresholds."""
+    # Each synthetic exon is 120 bp (1 or 2 exons per segment -> 120 or 240 bp).
+    # Single-hop (2 segments): min_length=150 requires 240 bp per segment (total 480 > 400).
+    single_hop = make_onehop(
+        genome,
+        min_length=150,
+        minimum_length=400,
+    )
+    single = single_hop.transcripts_generator(
+        num_of_hops=1, num_of_transcripts=10, hop_type="ICRL", locus_type="exonic"
+    )
+    for segments in single.values():
+        assert all(seg.mt_len >= 150 for seg in segments)
+        assert sum(seg.mt_len for seg in segments) > 400
+        assert sum(seg.wt_len for seg in segments) > 400
+
+    # Multi-hop (3 segments): 120-bp 1-exon segments and 560-bp chains (240+160+160)
+    # are discarded via total_segments.clear() until > 600 bp chains are built.
+    multi_hop = make_onehop(
+        genome,
+        min_length=150,
+        max_length=160,
+        minimum_length=600,
+    )
+    multi = multi_hop.transcripts_generator(
+        num_of_hops=2, num_of_transcripts=10, locus_type="random"
+    )
+    for segments in multi.values():
+        assert all(seg.mt_len >= 150 for seg in segments)
+        assert sum(seg.mt_len for seg in segments) > 600
+        assert sum(seg.wt_len for seg in segments) > 600
+
+
+def test_genes_without_three_exons_or_transcripts_skipped(genome):
+    gene_to_trx = dict(genome["gene_to_trx"])
+    trx_to_exons = dict(genome["trx_to_exons"])
+    empty_gene, empty_strand = genome["chrom_to_genes"]["chr1"][0]
+    short_gene, short_strand = genome["chrom_to_genes"]["chr1"][1]
+    gene_to_trx[empty_gene] = set()
+    (short_trx,) = gene_to_trx[short_gene]
+    trx_to_exons[short_trx] = trx_to_exons[short_trx][:2]
+
+    one_hop = make_onehop(
+        genome,
+        gene_to_trx=gene_to_trx,
+        trx_to_exons=trx_to_exons,
+    )
+    empty_seg = one_hop.gen_segment(empty_gene, empty_strand, "exonic", "upstream", 0)
+    short_seg = one_hop.gen_segment(short_gene, short_strand, "exonic", "upstream", 0)
+    assert empty_seg.chrom is None and repr(empty_seg) == "None"
+    assert short_seg.chrom is None and repr(short_seg) == "None"
+
+    trx = one_hop.transcripts_generator(
+        num_of_hops=1, num_of_transcripts=15, hop_type="ICRL", locus_type="exonic"
+    )
+    used_loci = {seg.locus for segs in trx.values() for seg in segs}
+    assert empty_gene not in used_loci
+    assert short_gene not in used_loci
+
+
+def test_transcripts_start_id_and_deduplication(genome):
+    one_hop = make_onehop(genome)
+    numbered = one_hop.transcripts_generator(
+        num_of_hops=1,
+        num_of_transcripts=4,
+        transcripts_start_id=42,
+        hop_type="ICRL",
+        locus_type="exonic",
+    )
+    assert list(numbered) == ["42", "43", "44", "45"]
+
+    # Single-hop deduplicates by unshifted exon boundary even if shifted breakpoints differ
+    dup_a = [
+        Segment(
+            chrom="chr1",
+            p3_pos=205,
+            p3_pos_wo_shift=200,
+            mt_len=250,
+            wt_len=480,
+            mst_type="ICRL",
+        ),
+        Segment(chrom="chr1", p5_pos=495, p5_pos_wo_shift=500, mt_len=250, wt_len=480),
+    ]
+    dup_b = [
+        Segment(
+            chrom="chr1",
+            p3_pos=212,
+            p3_pos_wo_shift=200,
+            mt_len=250,
+            wt_len=480,
+            mst_type="ICRL",
+        ),
+        Segment(chrom="chr1", p5_pos=488, p5_pos_wo_shift=500, mt_len=250, wt_len=480),
+    ]
+    unique_c = [
+        Segment(
+            chrom="chr1",
+            p3_pos=900,
+            p3_pos_wo_shift=900,
+            mt_len=250,
+            wt_len=480,
+            mst_type="ICRL",
+        ),
+        Segment(
+            chrom="chr1", p5_pos=1200, p5_pos_wo_shift=1200, mt_len=250, wt_len=480
+        ),
+    ]
+    seq_single = iter([dup_a, dup_b, unique_c])
+    one_hop.one_hop_generator = lambda *_a, **_k: next(seq_single)  # type: ignore[method-assign]
+    dedup_single = one_hop.transcripts_generator(
+        num_of_hops=1, num_of_transcripts=2, hop_type="ICRL", locus_type="exonic"
+    )
+    assert dedup_single["1"] is dup_a
+    assert dedup_single["2"] is unique_c
+
+    # Multi-hop deduplicates by the hash of the first segment
+    first_same_1 = Segment(
+        chrom="chr1",
+        locus="G1",
+        strand="+",
+        p5_pos_wo_shift=100,
+        p3_pos_wo_shift=220,
+        mst_type="ICRL",
+    )
+    first_same_2 = Segment(
+        chrom="chr1",
+        locus="G1",
+        strand="+",
+        p5_pos_wo_shift=100,
+        p3_pos_wo_shift=220,
+        mst_type="ICRL",
+    )
+    first_other = Segment(
+        chrom="chr2",
+        locus="G9",
+        strand="-",
+        p5_pos_wo_shift=900,
+        p3_pos_wo_shift=660,
+        mst_type="ITTL",
+    )
+    tail = Segment(chrom="chr3", locus="G2", strand="+")
+    seq_multi = iter(
+        [
+            [first_same_1, tail, tail],
+            [first_same_2, tail, tail],
+            [first_other, tail, tail],
+        ]
+    )
+    one_hop.multi_hop_generator = lambda *_a, **_k: next(seq_multi)  # type: ignore[method-assign]
+    dedup_multi = one_hop.transcripts_generator(num_of_hops=2, num_of_transcripts=2)
+    assert dedup_multi["1"][0] is first_same_1
+    assert dedup_multi["2"][0] is first_other
+
+
+def test_onehop_errors_and_segment_repr(genome, tmp_path):
+    one_hop_no_seed = make_onehop(
+        genome, seed=None, blacklist=forest_from([("chr1", 10, 20)])
+    )
+    with pytest.raises(NumberOfHopIsNotValidError, match="not valid"):
+        one_hop_no_seed.transcripts_generator(num_of_hops=0, num_of_transcripts=1)
+    with pytest.raises(ValueError, match="without breakpoint positions"):
+        one_hop_no_seed.is_allowed_region(
+            Segment(chrom="chr1", p5_pos=None, p3_pos=100)
+        )
+    with pytest.raises(FastaNotFoundError):
+        make_onehop(genome, reference=str(tmp_path / "nonexistent.fa"))
+
+    locus, strand = genome["chrom_to_genes"]["chr1"][0]
+    seg = one_hop_no_seed.gen_segment(locus, strand, "exonic", "upstream", 0)
+    assert repr(seg).startswith("Segment(chr1:")
+    assert repr(Segment()) == "None"

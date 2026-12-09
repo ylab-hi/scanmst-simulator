@@ -390,7 +390,9 @@ class OneHop:
                         breakpoint_position = random.randrange(
                             last_exon.start, maximum_breakpoint_pos
                         )
-                        mt_seq = mt_seq[: -(breakpoint_position - last_exon.start)]
+                        trim = breakpoint_position - last_exon.start
+                        if trim > 0:
+                            mt_seq = mt_seq[:-trim]
                         p5_pos, p3_pos = _segment[-1].end, breakpoint_position
                     else:
                         p5_pos, p3_pos = _segment[-1].end, _segment[0].start

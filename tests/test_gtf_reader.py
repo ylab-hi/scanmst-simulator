@@ -46,7 +46,7 @@ def test_gtfreader_refseq_attributes_and_unassigned_filtering(tmp_path):
     ]
     gtf.write_text("\n".join(lines) + "\n")
 
-    reader = GTFReader(str(gtf), str(fasta), FakeLogger())
+    reader = GTFReader(str(gtf), str(fasta), FakeLogger(), intergenic_buffer=0)
     reader.parser()
 
     assert reader.chrom_to_genes["chr1"] == [

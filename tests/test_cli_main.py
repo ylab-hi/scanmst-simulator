@@ -451,6 +451,92 @@ def test_parse_args_all_flags_and_version(capsys):
     assert opts.seed == 99
 
 
+def test_parse_args_intergenic_options():
+    parser = parse_args()
+    base = ["-g", "a.gtf", "-r", "ref.fa", "-o", "out"]
+    opts = parser.parse_args(base)
+    assert opts.intergenic_exclude is None
+    assert opts.intergenic_buffer == 2000
+    opts = parser.parse_args(
+        [
+            *base,
+            "--intergenic-exclude",
+            "x.bed",
+            "--intergenic-exclude",
+            "y.bed.gz",
+            "--intergenic-buffer",
+            "0",
+        ]
+    )
+    assert opts.intergenic_exclude == ["x.bed", "y.bed.gz"]
+    assert opts.intergenic_buffer == 0
+
+
+@pytest.mark.parametrize("hop_type", HOP_TYPES)
+def test_intergenic_segments_respect_buffer_and_exclusion(
+    sim_inputs, tmp_path, hop_type
+):
+    """Every intergenic segment is >= buffer bp from all genes and excluded regions."""
+    buffer = 100
+    genes = defaultdict(list)
+    for line in Path(sim_inputs["gtf"]).read_text().splitlines():
+        f = line.split("\t")
+        if f[2] == "gene":
+            genes[f[0]].append((int(f[3]) - 1, int(f[4])))
+    # split the gap after every third gene; its 250 bp halves are too short
+    # (after the buffer) for a 100 bp segment
+    excluded = [
+        (chrom, spans[i][1] + 250, spans[i][1] + 350)
+        for chrom, spans in genes.items()
+        for i in range(0, len(spans), 3)
+    ]
+    bed = tmp_path / "exclude.bed"
+    bed.write_text("".join(f"{c}\t{s}\t{e}\n" for c, s, e in excluded))
+
+    prefix = tmp_path / f"intergenic_{hop_type}"
+    single_hop_generator(
+        annotation_gtf=sim_inputs["gtf"],
+        reference=sim_inputs["fasta"],
+        sv_type=hop_type,
+        locus_type="intergenic",
+        num_of_transcripts=10,
+        transcripts_start_id=1,
+        output_prefix=str(prefix),
+        blacklist=None,
+        vntr=sim_inputs["vntr"],
+        shift=4,
+        breakpoint_shift=0,
+        max_len=250,
+        min_len=100,
+        minimum_length=200,
+        max_microinsertion_length=0,
+        with_microinsertion=False,
+        seed=3,
+        logger=FakeLogger(),
+        intergenic_exclude=[str(bed)],
+        intergenic_buffer=buffer,
+    )
+
+    segments = defaultdict(dict)
+    for line in Path(f"{prefix}.gtf").read_text().splitlines():
+        f = line.split("\t")
+        if f[2] != "exon":
+            continue
+        attrs = _parse_gtf_attr(f[8])
+        segments[attrs["transcript_id"]][int(attrs["segment_id"])] = (
+            f[0],
+            int(f[3]) - 1,
+            int(f[4]),
+        )
+    assert len(segments) == 10
+    for segs in segments.values():
+        chrom, start, end = segs[max(segs)]  # segment 2 is the intergenic one
+        assert end - start >= 100
+        avoid = genes[chrom] + [(s, e) for c, s, e in excluded if c == chrom]
+        for a_start, a_end in avoid:
+            assert start >= a_end + buffer or end <= a_start - buffer
+
+
 def test_dunder_main_entry_point(sim_inputs, tmp_path, monkeypatch, capsys):
     # No arguments -> prints usage help and exits
     monkeypatch.setattr(sys, "argv", ["scanmst-simulator"])

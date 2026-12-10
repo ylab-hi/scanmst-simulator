@@ -11,6 +11,7 @@ from dataclasses import dataclass
 from loguru import logger
 
 from . import __version__
+from .GTFReader import DEFAULT_INTERGENIC_BUFFER
 from .main import multi_hop_generator
 from .main import single_hop_generator
 from .oneHop import HOP_TYPES
@@ -54,6 +55,8 @@ class SimulatorOptions:
     multi_locus_type_choices: tuple[str, ...] = ("random", *LOCUS_TYPES)
     multi_locus_types: str = "random"
     seed: int | None = None
+    intergenic_exclude: tuple[str, ...] | None = None
+    intergenic_buffer: int = DEFAULT_INTERGENIC_BUFFER
 
 
 def parse_args() -> argparse.ArgumentParser:
@@ -225,6 +228,26 @@ def parse_args() -> argparse.ArgumentParser:
         "(-c multiple); segment 1 is always exonic. 'random' draws exonic, intronic "
         "or intergenic (1/3 each) for every segment (default: %(default)s)",
     )
+    parser.add_argument(
+        "--intergenic-exclude",
+        action="append",
+        dest="intergenic_exclude",
+        metavar="BED",
+        default=SimulatorOptions.intergenic_exclude,
+        help="extra regions in BED format (plain or .gz) that intergenic segments "
+        "must avoid, in addition to the GTF genes; repeatable (default: none)",
+    )
+    parser.add_argument(
+        "--intergenic-buffer",
+        action="store",
+        dest="intergenic_buffer",
+        type=int,
+        metavar="INT",
+        default=SimulatorOptions.intergenic_buffer,
+        help="minimum distance (bp) between an intergenic segment and any GTF gene "
+        "or --intergenic-exclude region; 0 takes segments right next to genes "
+        "(default: %(default)s)",
+    )
 
     parser.add_argument(
         "--log-level",
@@ -283,6 +306,8 @@ def cli(options: argparse.Namespace | SimulatorOptions) -> None:
             with_microinsertion=options.with_microinsertion,
             seed=options.seed,
             logger=logger,
+            intergenic_exclude=options.intergenic_exclude,
+            intergenic_buffer=options.intergenic_buffer,
         )
     else:
         multi_hop_generator(
@@ -303,6 +328,8 @@ def cli(options: argparse.Namespace | SimulatorOptions) -> None:
             with_microinsertion=options.with_microinsertion,
             seed=options.seed,
             logger=logger,
+            intergenic_exclude=options.intergenic_exclude,
+            intergenic_buffer=options.intergenic_buffer,
             locus_type=options.multi_locus_types,
         )
 

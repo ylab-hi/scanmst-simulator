@@ -5,6 +5,7 @@ import random
 
 from scanmst_simulator import LoggerType
 
+from .GTFReader import DEFAULT_INTERGENIC_BUFFER
 from .GTFReader import GTFReader
 from .helper import bed_to_interval_tree
 from .helper import default_vntr_bed
@@ -59,9 +60,17 @@ def single_hop_generator(
     with_microinsertion: bool,
     seed: int | None,
     logger: LoggerType,
+    intergenic_exclude: list[str] | tuple[str, ...] | None = None,
+    intergenic_buffer: int = DEFAULT_INTERGENIC_BUFFER,
 ):
     """Generate one-hop MST events."""
-    gtf = GTFReader(input_gtf=annotation_gtf, reference=reference, logger=logger)
+    gtf = GTFReader(
+        input_gtf=annotation_gtf,
+        reference=reference,
+        logger=logger,
+        intergenic_exclude=intergenic_exclude,
+        intergenic_buffer=intergenic_buffer,
+    )
     gtf.parser()
     if seed is not None:
         random.seed(seed)
@@ -134,9 +143,17 @@ def multi_hop_generator(
     seed: int | None,
     logger: LoggerType,
     locus_type: str = "random",
+    intergenic_exclude: list[str] | tuple[str, ...] | None = None,
+    intergenic_buffer: int = DEFAULT_INTERGENIC_BUFFER,
 ):
     """Generate multi-hop MST events."""
-    gtf = GTFReader(input_gtf=annotation_gtf, reference=reference, logger=logger)
+    gtf = GTFReader(
+        input_gtf=annotation_gtf,
+        reference=reference,
+        logger=logger,
+        intergenic_exclude=intergenic_exclude,
+        intergenic_buffer=intergenic_buffer,
+    )
     gtf.parser()
     if seed is not None:
         random.seed(seed)

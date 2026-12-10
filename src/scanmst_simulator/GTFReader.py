@@ -19,6 +19,10 @@ from scanmst_simulator import LoggerType
 from .intergenicGTF import GeneRecord
 from .intergenicGTF import chrom_sizes_from_fasta
 from .intergenicGTF import gene_to_intergenic_regions
+from .intergenicGTF import read_bed_intervals
+
+# default minimum distance (bp) between intergenic segments and annotated genes
+DEFAULT_INTERGENIC_BUFFER = 2000
 
 
 class GTFReader:
@@ -35,16 +39,28 @@ class GTFReader:
         gene_records: every "gene" feature, used for the intergenic gaps.
     """
 
-    def __init__(self, input_gtf: str, reference: str, logger: LoggerType) -> None:
+    def __init__(
+        self,
+        input_gtf: str,
+        reference: str,
+        logger: LoggerType,
+        intergenic_exclude: list[str] | tuple[str, ...] | None = None,
+        intergenic_buffer: int = DEFAULT_INTERGENIC_BUFFER,
+    ) -> None:
         """Init.
 
         :param input_gtf: annotation GTF
         :param reference: reference FASTA; its index provides chromosome lengths
                           for the intergenic regions
+        :param intergenic_exclude: BED files of extra regions that intergenic
+                          gaps must avoid (in addition to the GTF genes)
+        :param intergenic_buffer: bp trimmed from both ends of every intergenic gap
         """
         self.gtf = input_gtf
         self.reference = reference
         self.logger = logger
+        self.intergenic_exclude = intergenic_exclude
+        self.intergenic_buffer = intergenic_buffer
         self.gene_records = None
         self.chrom_to_genes = None
         self.gene_to_trx = None
@@ -171,5 +187,9 @@ class GTFReader:
         ) = GTFReader._gtf_parser(self.gtf)
         self.trx_to_introns = GTFReader._obtain_trx_to_intron(self.trx_to_exons)
         self.gene_to_intergenic = gene_to_intergenic_regions(
-            self.gene_records, chrom_sizes_from_fasta(self.reference), self.logger
+            self.gene_records,
+            chrom_sizes_from_fasta(self.reference),
+            self.logger,
+            extra_intervals=read_bed_intervals(self.intergenic_exclude),
+            buffer=self.intergenic_buffer,
         )

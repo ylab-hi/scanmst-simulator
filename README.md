@@ -19,6 +19,10 @@ Hop (junction) types:
 - Locus types: segment 1 is always exonic. In single-hop mode `--locus-type {exonic,intronic,intergenic}`
   sets segment 2. In multi-hop mode `--multi-locus-types {random,exonic,intronic,intergenic}` sets
   segments 2 onwards; the default `random` draws exonic, intronic or intergenic (1/3 each) per segment.
+- Intergenic segments are taken from the gap next to a gene, at least `--intergenic-buffer` bp
+  (default 2000) from any GTF gene. `--intergenic-exclude FILE` (BED or BED.gz, repeatable) adds
+  regions that are avoided like genes, e.g. the genes of another annotation. `--intergenic-buffer 0`
+  takes segments right next to genes (behaviour before this option).
 - Events with any segment overlapping a VNTR region are removed. The hg38 VNTR BED from
   [Severus](https://github.com/KolmogorovLab/Severus/tree/main/vntrs) is bundled and used by default;
   use `--vntr FILE` (BED or BED.gz) for another file.

@@ -1,5 +1,6 @@
 """Tests for the pure-Python intergenic region computation (former bedtools pipeline)."""
 
+import gzip
 import os
 import random
 import shutil
@@ -13,6 +14,7 @@ from scanmst_simulator.intergenicGTF import chrom_sizes_from_fasta
 from scanmst_simulator.intergenicGTF import complement_intervals
 from scanmst_simulator.intergenicGTF import gene_to_intergenic_regions
 from scanmst_simulator.intergenicGTF import merge_intervals
+from scanmst_simulator.intergenicGTF import read_bed_intervals
 
 from . import FakeLogger
 
@@ -151,7 +153,7 @@ def test_matches_former_bedtools_pipeline(tmp_path):
         for name in up
     }
 
-    reader = GTFReader(str(gtf), str(fasta), FakeLogger())
+    reader = GTFReader(str(gtf), str(fasta), FakeLogger(), intergenic_buffer=0)
     reader.parser()
     got = as_tuples(reader.gene_to_intergenic)
     assert set(got) == set(expected)
@@ -160,3 +162,68 @@ def test_matches_former_bedtools_pipeline(tmp_path):
         # bedtools reports no hit as -1; we return a zero-length interval instead
         assert got_up == exp_up or (exp_up is None and got_up[0] == got_up[1])
         assert got_down == exp_down or (exp_down is None and got_down[0] == got_down[1])
+
+
+def test_extra_intervals_and_buffer():
+    genes = [
+        GeneRecord("chr1", 100, 200, "+", "A"),
+        GeneRecord("chr1", 1000, 1100, "-", "B"),
+        GeneRecord("chr1", 1200, 1300, "+", "C"),
+    ]
+    sizes = {"chr1": 2000}
+    infos = []
+
+    class Logger(FakeLogger):
+        def info(self, msg):
+            infos.append(msg)
+
+    # no extra intervals, no buffer: identical to the plain gaps, nothing logged
+    plain = as_tuples(gene_to_intergenic_regions(genes, sizes, Logger()))
+    assert plain == as_tuples(
+        gene_to_intergenic_regions(genes, sizes, Logger(), extra_intervals={}, buffer=0)
+    )
+    assert plain["A"] == ((0, 100), (200, 1000))
+    assert not infos
+
+    # an extra interval splits A's downstream gap: A gets the adjacent part,
+    # B ('-', so downstream = lower coords) gets the part next to it
+    extra = {"chr1": [(400, 500)], "chrX": [(0, 10)]}
+    got = as_tuples(gene_to_intergenic_regions(genes, sizes, Logger(), extra))
+    assert got["A"] == ((0, 100), (200, 400))
+    assert got["B"] == ((1100, 1200), (500, 1000))
+
+    # buffer trims both ends; gaps of <= 2 * buffer become zero-length
+    got = as_tuples(
+        gene_to_intergenic_regions(genes, sizes, Logger(), extra, buffer=60)
+    )
+    assert got["A"] == ((100, 100), (260, 340))  # (0, 100) is <= 120 bp
+    assert got["B"] == ((1100, 1100), (560, 940))
+    assert got["C"] == ((1200, 1200), (1360, 1940))
+    assert infos and "buffer 60" in infos[-1]
+
+
+def test_buffer_zero_length_and_validation():
+    genes = [
+        GeneRecord("chr1", 100, 200, "+", "A"),
+        GeneRecord("chr1", 300, 400, "-", "B"),
+    ]
+    sizes = {"chr1": 1000}
+    got = as_tuples(gene_to_intergenic_regions(genes, sizes, FakeLogger(), buffer=50))
+    # gap (200, 300) is exactly 2 * buffer -> zero-length at the gene boundary
+    assert got["A"] == ((100, 100), (200, 200))
+    assert got["B"] == ((450, 950), (300, 300))
+    with pytest.raises(ValueError, match="buffer"):
+        gene_to_intergenic_regions(genes, sizes, FakeLogger(), buffer=-1)
+
+
+def test_read_bed_intervals(tmp_path):
+    plain = tmp_path / "a.bed"
+    plain.write_text("track name=x\n# comment\n\nchr1\t10\t20\tfoo\nchr2 5 8\n")
+    gz = tmp_path / "b.bed.gz"
+    with gzip.open(gz, "wt") as f:
+        f.write("browser position chr1\nchr1\t30\t40\n")
+    assert read_bed_intervals(None) == {}
+    assert read_bed_intervals([str(plain), str(gz)]) == {
+        "chr1": [(10, 20), (30, 40)],
+        "chr2": [(5, 8)],
+    }

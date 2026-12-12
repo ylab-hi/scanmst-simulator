@@ -1,0 +1,309 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 500" width="440" height="500" role="img" aria-labelledby="logoTitle logoDesc">
+  <title id="logoTitle">scanMST-simulator</title>
+  <desc id="logoDesc">Hexagonal Circos genome logo for scanMST-simulator showing multi-segment chimeric transcript hops, radar scan sweep, and microinsertion spark.</desc>
+  <defs>
+    <!-- Interior Clip Path for Hexagon Field -->
+    <clipPath id="hexInnerClip">
+      <polygon points="220.00,36.00 405.33,143.00 405.33,357.00 220.00,464.00 34.67,357.00 34.67,143.00"/>
+    </clipPath>
+
+    <!-- Cosmos Background & Rim Gradients -->
+    <radialGradient id="cosmosBg" cx="50%" cy="40%" r="62%">
+      <stop offset="0%" stop-color="#15223E"/>
+      <stop offset="55%" stop-color="#0B1120"/>
+      <stop offset="100%" stop-color="#060913"/>
+    </radialGradient>
+    <linearGradient id="hexOuterRim" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#22D3EE"/>
+      <stop offset="48%" stop-color="#A855F7"/>
+      <stop offset="100%" stop-color="#FB7185"/>
+    </linearGradient>
+    <linearGradient id="hexInnerRim" x1="100%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.55"/>
+      <stop offset="50%" stop-color="#8B5CF6" stop-opacity="0.35"/>
+      <stop offset="100%" stop-color="#F43F5E" stop-opacity="0.55"/>
+    </linearGradient>
+
+    <!-- Radar Sweep Gradient -->
+    <linearGradient id="radarGrad" x1="15%" y1="85%" x2="85%" y2="15%">
+      <stop offset="0%" stop-color="#22D3EE" stop-opacity="0.0"/>
+      <stop offset="55%" stop-color="#22D3EE" stop-opacity="0.09"/>
+      <stop offset="100%" stop-color="#38BDF8" stop-opacity="0.30"/>
+    </linearGradient>
+
+    <!-- Chimeric Hop Chord Gradients -->
+    <linearGradient id="gradVioletCyan" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#A855F7"/>
+      <stop offset="100%" stop-color="#22D3EE"/>
+    </linearGradient>
+    <linearGradient id="gradCenterSpark" x1="100%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#22D3EE"/>
+      <stop offset="46%" stop-color="#FDE047"/>
+      <stop offset="54%" stop-color="#FBBF24"/>
+      <stop offset="100%" stop-color="#38BDF8"/>
+    </linearGradient>
+    <linearGradient id="gradCyanCoral" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#22D3EE"/>
+      <stop offset="100%" stop-color="#FB7185"/>
+    </linearGradient>
+    <linearGradient id="gradSimTrace" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#38BDF8"/>
+      <stop offset="100%" stop-color="#FB7185"/>
+    </linearGradient>
+    <linearGradient id="mstWordGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#38BDF8"/>
+      <stop offset="52%" stop-color="#C084FC"/>
+      <stop offset="100%" stop-color="#FB7185"/>
+    </linearGradient>
+
+    <!-- Simulation Blueprint Grid Pattern -->
+    <pattern id="simGrid" width="28" height="28" patternUnits="userSpaceOnUse">
+      <path d="M 28 0 L 0 0 0 28" fill="none" stroke="#38BDF8" stroke-width="0.6" stroke-opacity="0.11"/>
+    </pattern>
+
+    <!-- Filters (userSpaceOnUse prevents zero-bbox clipping on straight lines) -->
+    <filter id="hexShadow" filterUnits="userSpaceOnUse" x="0" y="0" width="440" height="500">
+      <feDropShadow dx="0" dy="6" stdDeviation="10" flood-color="#020617" flood-opacity="0.45"/>
+    </filter>
+    <filter id="softGlow" filterUnits="userSpaceOnUse" x="0" y="0" width="440" height="500">
+      <feGaussianBlur stdDeviation="3.0" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+    <filter id="sparkGlow" filterUnits="userSpaceOnUse" x="160" y="148" width="120" height="120">
+      <feGaussianBlur stdDeviation="5.5" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <!-- Outer Beveled Hexagon Sticker Shell -->
+  <polygon points="220.00,28.00 412.26,139.00 412.26,361.00 220.00,472.00 27.74,361.00 27.74,139.00" fill="#060913" stroke="url(#hexOuterRim)" stroke-width="7.5" stroke-linejoin="round" filter="url(#hexShadow)"/>
+
+  <!-- Clipped Hexagon Interior -->
+  <g clip-path="url(#hexInnerClip)">
+    <polygon points="220.00,36.00 405.33,143.00 405.33,357.00 220.00,464.00 34.67,357.00 34.67,143.00" fill="url(#cosmosBg)"/>
+    <rect x="0" y="0" width="440" height="500" fill="url(#simGrid)"/>
+
+    <!-- Subtle Blueprint Crosshairs behind Circos Ring -->
+    <line x1="40" y1="208.00" x2="400" y2="208.00" stroke="#38BDF8" stroke-width="0.7" stroke-opacity="0.16"/>
+    <line x1="220.00" y1="44" x2="220.00" y2="334" stroke="#38BDF8" stroke-width="0.7" stroke-opacity="0.16"/>
+  </g>
+
+  <!-- Inner Precision Hexagon Bevel & Vertex Ticks -->
+  <polygon points="220.00,44.00 398.40,147.00 398.40,353.00 220.00,456.00 41.60,353.00 41.60,147.00" fill="none" stroke="url(#hexInnerRim)" stroke-width="1.3" stroke-linejoin="round"/>
+    <line x1="220.00" y1="52.00" x2="220.00" y2="44.00" stroke="#38BDF8" stroke-width="1.6" stroke-opacity="0.65" stroke-linecap="round"/>
+    <line x1="391.47" y1="151.00" x2="398.40" y2="147.00" stroke="#38BDF8" stroke-width="1.6" stroke-opacity="0.65" stroke-linecap="round"/>
+    <line x1="391.47" y1="349.00" x2="398.40" y2="353.00" stroke="#38BDF8" stroke-width="1.6" stroke-opacity="0.65" stroke-linecap="round"/>
+    <line x1="220.00" y1="448.00" x2="220.00" y2="456.00" stroke="#38BDF8" stroke-width="1.6" stroke-opacity="0.65" stroke-linecap="round"/>
+    <line x1="48.53" y1="349.00" x2="41.60" y2="353.00" stroke="#38BDF8" stroke-width="1.6" stroke-opacity="0.65" stroke-linecap="round"/>
+    <line x1="48.53" y1="151.00" x2="41.60" y2="147.00" stroke="#38BDF8" stroke-width="1.6" stroke-opacity="0.65" stroke-linecap="round"/>
+
+  <!-- Concentric Polar Reference Rings -->
+  <circle cx="220.00" cy="208.00" r="120" fill="none" stroke="#1E293B" stroke-width="1" stroke-dasharray="2 6"/>
+  <circle cx="220.00" cy="208.00" r="80.5" fill="none" stroke="#1E293B" stroke-width="0.9"/>
+  <circle cx="220.00" cy="208.00" r="45" fill="none" stroke="#334155" stroke-width="0.8" stroke-opacity="0.55" stroke-dasharray="2 4"/>
+
+  <!-- Radar Scan Sweep ("scan") -->
+  <path d="M 220.00 208.00 L 152.89 122.11 A 109.00 109.00 0 0 1 277.76 115.56 Z" fill="url(#radarGrad)"/>
+  <line x1="220.00" y1="208.00" x2="280.94" y2="110.47" stroke="#38BDF8" stroke-width="1.8" stroke-opacity="0.88" stroke-linecap="round" filter="url(#softGlow)"/>
+
+  <!-- Polar Coordinate Degree Ticks -->
+    <line x1="329.00" y1="208.00" x2="336.50" y2="208.00" stroke="#38BDF8" stroke-width="1.4" stroke-opacity="0.65" stroke-linecap="round"/>
+    <line x1="330.39" y1="219.60" x2="332.58" y2="219.83" stroke="#64748B" stroke-width="1.0" stroke-opacity="0.22" stroke-linecap="round"/>
+    <line x1="328.57" y1="231.08" x2="330.73" y2="231.54" stroke="#64748B" stroke-width="1.0" stroke-opacity="0.22" stroke-linecap="round"/>
+    <line x1="324.62" y1="241.99" x2="328.90" y2="243.38" stroke="#64748B" stroke-width="1.0" stroke-opacity="0.40" stroke-linecap="round"/>
+    <line x1="321.40" y1="253.15" x2="323.41" y2="254.04" stroke="#64748B" stroke-width="1.0" stroke-opacity="0.22" stroke-linecap="round"/>
+    <line x1="314.40" y1="262.50" x2="320.89" y2="266.25" stroke="#38BDF8" stroke-width="1.4" stroke-opacity="0.65" stroke-linecap="round"/>
+    <line x1="308.99" y1="272.66" x2="312.63" y2="275.30" stroke="#64748B" stroke-width="1.0" stroke-opacity="0.40" stroke-linecap="round"/>
+    <line x1="302.49" y1="282.27" x2="304.12" y2="283.75" stroke="#64748B" stroke-width="1.0" stroke-opacity="0.22" stroke-linecap="round"/>
+    <line x1="294.27" y1="290.49" x2="295.75" y2="292.12" stroke="#64748B" stroke-width="1.0" stroke-opacity="0.22" stroke-linecap="round"/>
+    <line x1="284.66" y1="296.99" x2="287.30" y2="300.63" stroke="#64748B" stroke-width="1.0" stroke-opacity="0.40" stroke-linecap="round"/>
+    <line x1="274.50" y1="302.40" x2="278.25" y2="308.89" stroke="#38BDF8" stroke-width="1.4" stroke-opacity="0.65" stroke-linecap="round"/>
+    <line x1="265.15" y1="309.40" x2="266.04" y2="311.41" stroke="#64748B" stroke-width="1.0" stroke-opacity="0.22" stroke-linecap="round"/>
+    <line x1="253.99" y1="312.62" x2="255.38" y2="316.90" stroke="#64748B" stroke-width="1.0" stroke-opacity="0.40" stroke-linecap="round"/>
+    <line x1="243.08" y1="316.57" x2="243.54" y2="318.73" stroke="#64748B" stroke-width="1.0" stroke-opacity="0.22" stroke-linecap="round"/>
+    <line x1="231.60" y1="318.39" x2="231.83" y2="320.58" stroke="#64748B" stroke-width="1.0" stroke-opacity="0.22" stroke-linecap="round"/>
+    <line x1="220.00" y1="317.00" x2="220.00" y2="324.50" stroke="#38BDF8" stroke-width="1.4" stroke-opacity="0.65" stroke-linecap="round"/>
+    <line x1="208.40" y1="318.39" x2="208.17" y2="320.58" stroke="#64748B" stroke-width="1.0" stroke-opacity="0.22" stroke-linecap="round"/>
+    <line x1="196.92" y1="316.57" x2="196.46" y2="318.73" stroke="#64748B" stroke-width="1.0" stroke-opacity="0.22" stroke-linecap="round"/>
+    <line x1="186.01" y1="312.62" x2="184.62" y2="316.90" stroke="#64748B" stroke-width="1.0" stroke-opacity="0.40" stroke-linecap="round"/>
+    <line x1="174.85" y1="309.40" x2="173.96" y2="311.41" stroke="#64748B" stroke-width="1.0" stroke-opacity="0.22" stroke-linecap="round"/>
+    <line x1="165.50" y1="302.40" x2="161.75" y2="308.89" stroke="#38BDF8" stroke-width="1.4" stroke-opacity="0.65" stroke-linecap="round"/>
+    <line x1="155.34" y1="296.99" x2="152.70" y2="300.63" stroke="#64748B" stroke-width="1.0" stroke-opacity="0.40" stroke-linecap="round"/>
+    <line x1="145.73" y1="290.49" x2="144.25" y2="292.12" stroke="#64748B" stroke-width="1.0" stroke-opacity="0.22" stroke-linecap="round"/>
+    <line x1="137.51" y1="282.27" x2="135.88" y2="283.75" stroke="#64748B" stroke-width="1.0" stroke-opacity="0.22" stroke-linecap="round"/>
+    <line x1="131.01" y1="272.66" x2="127.37" y2="275.30" stroke="#64748B" stroke-width="1.0" stroke-opacity="0.40" stroke-linecap="round"/>
+    <line x1="125.60" y1="262.50" x2="119.11" y2="266.25" stroke="#38BDF8" stroke-width="1.4" stroke-opacity="0.65" stroke-linecap="round"/>
+    <line x1="118.60" y1="253.15" x2="116.59" y2="254.04" stroke="#64748B" stroke-width="1.0" stroke-opacity="0.22" stroke-linecap="round"/>
+    <line x1="115.38" y1="241.99" x2="111.10" y2="243.38" stroke="#64748B" stroke-width="1.0" stroke-opacity="0.40" stroke-linecap="round"/>
+    <line x1="111.43" y1="231.08" x2="109.27" y2="231.54" stroke="#64748B" stroke-width="1.0" stroke-opacity="0.22" stroke-linecap="round"/>
+    <line x1="109.61" y1="219.60" x2="107.42" y2="219.83" stroke="#64748B" stroke-width="1.0" stroke-opacity="0.22" stroke-linecap="round"/>
+    <line x1="111.00" y1="208.00" x2="103.50" y2="208.00" stroke="#38BDF8" stroke-width="1.4" stroke-opacity="0.65" stroke-linecap="round"/>
+    <line x1="109.61" y1="196.40" x2="107.42" y2="196.17" stroke="#64748B" stroke-width="1.0" stroke-opacity="0.22" stroke-linecap="round"/>
+    <line x1="111.43" y1="184.92" x2="109.27" y2="184.46" stroke="#64748B" stroke-width="1.0" stroke-opacity="0.22" stroke-linecap="round"/>
+    <line x1="115.38" y1="174.01" x2="111.10" y2="172.62" stroke="#64748B" stroke-width="1.0" stroke-opacity="0.40" stroke-linecap="round"/>
+    <line x1="118.60" y1="162.85" x2="116.59" y2="161.96" stroke="#64748B" stroke-width="1.0" stroke-opacity="0.22" stroke-linecap="round"/>
+    <line x1="125.60" y1="153.50" x2="119.11" y2="149.75" stroke="#38BDF8" stroke-width="1.4" stroke-opacity="0.65" stroke-linecap="round"/>
+    <line x1="131.01" y1="143.34" x2="127.37" y2="140.70" stroke="#64748B" stroke-width="1.0" stroke-opacity="0.40" stroke-linecap="round"/>
+    <line x1="137.51" y1="133.73" x2="135.88" y2="132.25" stroke="#64748B" stroke-width="1.0" stroke-opacity="0.22" stroke-linecap="round"/>
+    <line x1="145.73" y1="125.51" x2="144.25" y2="123.88" stroke="#64748B" stroke-width="1.0" stroke-opacity="0.22" stroke-linecap="round"/>
+    <line x1="155.34" y1="119.01" x2="152.70" y2="115.37" stroke="#64748B" stroke-width="1.0" stroke-opacity="0.40" stroke-linecap="round"/>
+    <line x1="165.50" y1="113.60" x2="161.75" y2="107.11" stroke="#38BDF8" stroke-width="1.4" stroke-opacity="0.65" stroke-linecap="round"/>
+    <line x1="174.85" y1="106.60" x2="173.96" y2="104.59" stroke="#64748B" stroke-width="1.0" stroke-opacity="0.22" stroke-linecap="round"/>
+    <line x1="186.01" y1="103.38" x2="184.62" y2="99.10" stroke="#64748B" stroke-width="1.0" stroke-opacity="0.40" stroke-linecap="round"/>
+    <line x1="196.92" y1="99.43" x2="196.46" y2="97.27" stroke="#64748B" stroke-width="1.0" stroke-opacity="0.22" stroke-linecap="round"/>
+    <line x1="208.40" y1="97.61" x2="208.17" y2="95.42" stroke="#64748B" stroke-width="1.0" stroke-opacity="0.22" stroke-linecap="round"/>
+    <line x1="220.00" y1="99.00" x2="220.00" y2="91.50" stroke="#38BDF8" stroke-width="1.4" stroke-opacity="0.65" stroke-linecap="round"/>
+    <line x1="231.60" y1="97.61" x2="231.83" y2="95.42" stroke="#64748B" stroke-width="1.0" stroke-opacity="0.22" stroke-linecap="round"/>
+    <line x1="243.08" y1="99.43" x2="243.54" y2="97.27" stroke="#64748B" stroke-width="1.0" stroke-opacity="0.22" stroke-linecap="round"/>
+    <line x1="253.99" y1="103.38" x2="255.38" y2="99.10" stroke="#64748B" stroke-width="1.0" stroke-opacity="0.40" stroke-linecap="round"/>
+    <line x1="265.15" y1="106.60" x2="266.04" y2="104.59" stroke="#64748B" stroke-width="1.0" stroke-opacity="0.22" stroke-linecap="round"/>
+    <line x1="274.50" y1="113.60" x2="278.25" y2="107.11" stroke="#38BDF8" stroke-width="1.4" stroke-opacity="0.65" stroke-linecap="round"/>
+    <line x1="284.66" y1="119.01" x2="287.30" y2="115.37" stroke="#64748B" stroke-width="1.0" stroke-opacity="0.40" stroke-linecap="round"/>
+    <line x1="294.27" y1="125.51" x2="295.75" y2="123.88" stroke="#64748B" stroke-width="1.0" stroke-opacity="0.22" stroke-linecap="round"/>
+    <line x1="302.49" y1="133.73" x2="304.12" y2="132.25" stroke="#64748B" stroke-width="1.0" stroke-opacity="0.22" stroke-linecap="round"/>
+    <line x1="308.99" y1="143.34" x2="312.63" y2="140.70" stroke="#64748B" stroke-width="1.0" stroke-opacity="0.40" stroke-linecap="round"/>
+    <line x1="314.40" y1="153.50" x2="320.89" y2="149.75" stroke="#38BDF8" stroke-width="1.4" stroke-opacity="0.65" stroke-linecap="round"/>
+    <line x1="321.40" y1="162.85" x2="323.41" y2="161.96" stroke="#64748B" stroke-width="1.0" stroke-opacity="0.22" stroke-linecap="round"/>
+    <line x1="324.62" y1="174.01" x2="328.90" y2="172.62" stroke="#64748B" stroke-width="1.0" stroke-opacity="0.40" stroke-linecap="round"/>
+    <line x1="328.57" y1="184.92" x2="330.73" y2="184.46" stroke="#64748B" stroke-width="1.0" stroke-opacity="0.22" stroke-linecap="round"/>
+    <line x1="330.39" y1="196.40" x2="332.58" y2="196.17" stroke="#64748B" stroke-width="1.0" stroke-opacity="0.22" stroke-linecap="round"/>
+    <line x1="295.50" y1="208.00" x2="299.00" y2="208.00" stroke="#475569" stroke-width="0.9" stroke-opacity="0.45"/>
+    <line x1="293.85" y1="223.70" x2="295.81" y2="224.11" stroke="#475569" stroke-width="0.9" stroke-opacity="0.45"/>
+    <line x1="288.97" y1="238.71" x2="290.80" y2="239.52" stroke="#475569" stroke-width="0.9" stroke-opacity="0.45"/>
+    <line x1="281.08" y1="252.38" x2="283.91" y2="254.44" stroke="#475569" stroke-width="0.9" stroke-opacity="0.45"/>
+    <line x1="270.52" y1="264.11" x2="271.86" y2="265.59" stroke="#475569" stroke-width="0.9" stroke-opacity="0.45"/>
+    <line x1="257.75" y1="273.38" x2="258.75" y2="275.12" stroke="#475569" stroke-width="0.9" stroke-opacity="0.45"/>
+    <line x1="243.33" y1="279.80" x2="244.41" y2="283.13" stroke="#475569" stroke-width="0.9" stroke-opacity="0.45"/>
+    <line x1="227.89" y1="283.09" x2="228.10" y2="285.08" stroke="#475569" stroke-width="0.9" stroke-opacity="0.45"/>
+    <line x1="212.11" y1="283.09" x2="211.90" y2="285.08" stroke="#475569" stroke-width="0.9" stroke-opacity="0.45"/>
+    <line x1="196.67" y1="279.80" x2="195.59" y2="283.13" stroke="#475569" stroke-width="0.9" stroke-opacity="0.45"/>
+    <line x1="182.25" y1="273.38" x2="181.25" y2="275.12" stroke="#475569" stroke-width="0.9" stroke-opacity="0.45"/>
+    <line x1="169.48" y1="264.11" x2="168.14" y2="265.59" stroke="#475569" stroke-width="0.9" stroke-opacity="0.45"/>
+    <line x1="158.92" y1="252.38" x2="156.09" y2="254.44" stroke="#475569" stroke-width="0.9" stroke-opacity="0.45"/>
+    <line x1="151.03" y1="238.71" x2="149.20" y2="239.52" stroke="#475569" stroke-width="0.9" stroke-opacity="0.45"/>
+    <line x1="146.15" y1="223.70" x2="144.19" y2="224.11" stroke="#475569" stroke-width="0.9" stroke-opacity="0.45"/>
+    <line x1="144.50" y1="208.00" x2="141.00" y2="208.00" stroke="#475569" stroke-width="0.9" stroke-opacity="0.45"/>
+    <line x1="146.15" y1="192.30" x2="144.19" y2="191.89" stroke="#475569" stroke-width="0.9" stroke-opacity="0.45"/>
+    <line x1="151.03" y1="177.29" x2="149.20" y2="176.48" stroke="#475569" stroke-width="0.9" stroke-opacity="0.45"/>
+    <line x1="158.92" y1="163.62" x2="156.09" y2="161.56" stroke="#475569" stroke-width="0.9" stroke-opacity="0.45"/>
+    <line x1="169.48" y1="151.89" x2="168.14" y2="150.41" stroke="#475569" stroke-width="0.9" stroke-opacity="0.45"/>
+    <line x1="182.25" y1="142.62" x2="181.25" y2="140.88" stroke="#475569" stroke-width="0.9" stroke-opacity="0.45"/>
+    <line x1="196.67" y1="136.20" x2="195.59" y2="132.87" stroke="#475569" stroke-width="0.9" stroke-opacity="0.45"/>
+    <line x1="212.11" y1="132.91" x2="211.90" y2="130.92" stroke="#475569" stroke-width="0.9" stroke-opacity="0.45"/>
+    <line x1="227.89" y1="132.91" x2="228.10" y2="130.92" stroke="#475569" stroke-width="0.9" stroke-opacity="0.45"/>
+    <line x1="243.33" y1="136.20" x2="244.41" y2="132.87" stroke="#475569" stroke-width="0.9" stroke-opacity="0.45"/>
+    <line x1="257.75" y1="142.62" x2="258.75" y2="140.88" stroke="#475569" stroke-width="0.9" stroke-opacity="0.45"/>
+    <line x1="270.52" y1="151.89" x2="271.86" y2="150.41" stroke="#475569" stroke-width="0.9" stroke-opacity="0.45"/>
+    <line x1="281.08" y1="163.62" x2="283.91" y2="161.56" stroke="#475569" stroke-width="0.9" stroke-opacity="0.45"/>
+    <line x1="288.97" y1="177.29" x2="290.80" y2="176.48" stroke="#475569" stroke-width="0.9" stroke-opacity="0.45"/>
+    <line x1="293.85" y1="192.30" x2="295.81" y2="191.89" stroke="#475569" stroke-width="0.9" stroke-opacity="0.45"/>
+
+  <!-- Digital Simulation Voxel Particles ("simulator") -->
+    <rect x="82" y="162" width="4.5" height="4.5" rx="1" fill="#22D3EE" fill-opacity="0.65"/>
+    <rect x="72" y="238" width="3.5" height="3.5" rx="1" fill="#A855F7" fill-opacity="0.55"/>
+    <rect x="94" y="274" width="4.0" height="4.0" rx="1" fill="#38BDF8" fill-opacity="0.60"/>
+    <rect x="352" y="158" width="4.5" height="4.5" rx="1" fill="#A855F7" fill-opacity="0.65"/>
+    <rect x="364" y="214" width="3.5" height="3.5" rx="1" fill="#22D3EE" fill-opacity="0.55"/>
+    <rect x="344" y="268" width="4.5" height="4.5" rx="1" fill="#FB7185" fill-opacity="0.70"/>
+    <rect x="332" y="282" width="3.0" height="3.0" rx="1" fill="#FB7185" fill-opacity="0.45"/>
+    <rect x="252" y="74" width="3.5" height="3.5" rx="1" fill="#22D3EE" fill-opacity="0.60"/>
+
+  <!-- 7 G-Banded Chromosome Ideogram Capsules -->
+    <path d="M 150.14 145.10 A 94.00 94.00 0 0 1 210.17 114.51" fill="none" stroke="#A855F7" stroke-width="14.5" stroke-linecap="round" filter="url(#softGlow)"/>
+    <path d="M 150.14 145.10 A 94.00 94.00 0 0 1 210.17 114.51" fill="none" stroke="#090F1F" stroke-width="10.2" stroke-linecap="round"/>
+    <path d="M 150.14 145.10 A 94.00 94.00 0 0 1 210.17 114.51" fill="none" stroke="#A855F7" stroke-width="9.2" stroke-opacity="0.22" stroke-linecap="round"/>
+    <path d="M 158.33 137.06 A 94.00 94.00 0 0 1 164.75 131.95" fill="none" stroke="#C084FC" stroke-width="8.6" stroke-opacity="0.72" stroke-linecap="butt"/>
+    <path d="M 173.00 126.59 A 94.00 94.00 0 0 1 181.77 122.13" fill="none" stroke="#C084FC" stroke-width="8.6" stroke-opacity="0.72" stroke-linecap="butt"/>
+    <path d="M 192.52 118.11 A 94.00 94.00 0 0 1 198.85 116.41" fill="none" stroke="#C084FC" stroke-width="8.6" stroke-opacity="0.72" stroke-linecap="butt"/>
+    <path d="M 229.83 114.51 A 94.00 94.00 0 0 1 289.86 145.10" fill="none" stroke="#06B6D4" stroke-width="14.5" stroke-linecap="round" filter="url(#softGlow)"/>
+    <path d="M 229.83 114.51 A 94.00 94.00 0 0 1 289.86 145.10" fill="none" stroke="#090F1F" stroke-width="10.2" stroke-linecap="round"/>
+    <path d="M 229.83 114.51 A 94.00 94.00 0 0 1 289.86 145.10" fill="none" stroke="#06B6D4" stroke-width="9.2" stroke-opacity="0.22" stroke-linecap="round"/>
+    <path d="M 241.15 116.41 A 94.00 94.00 0 0 1 249.05 118.60" fill="none" stroke="#22D3EE" stroke-width="8.6" stroke-opacity="0.72" stroke-linecap="butt"/>
+    <path d="M 259.73 122.81 A 94.00 94.00 0 0 1 268.41 127.43" fill="none" stroke="#22D3EE" stroke-width="8.6" stroke-opacity="0.72" stroke-linecap="butt"/>
+    <path d="M 277.87 133.93 A 94.00 94.00 0 0 1 282.90 138.14" fill="none" stroke="#22D3EE" stroke-width="8.6" stroke-opacity="0.72" stroke-linecap="butt"/>
+    <path d="M 301.41 161.00 A 94.00 94.00 0 0 1 311.95 227.54" fill="none" stroke="#8B5CF6" stroke-width="14.5" stroke-linecap="round" filter="url(#softGlow)"/>
+    <path d="M 301.41 161.00 A 94.00 94.00 0 0 1 311.95 227.54" fill="none" stroke="#090F1F" stroke-width="10.2" stroke-linecap="round"/>
+    <path d="M 301.41 161.00 A 94.00 94.00 0 0 1 311.95 227.54" fill="none" stroke="#8B5CF6" stroke-width="9.2" stroke-opacity="0.22" stroke-linecap="round"/>
+    <path d="M 306.53 171.27 A 94.00 94.00 0 0 1 309.40 178.95" fill="none" stroke="#A78BFA" stroke-width="8.6" stroke-opacity="0.72" stroke-linecap="butt"/>
+    <path d="M 312.27 190.06 A 94.00 94.00 0 0 1 313.64 199.81" fill="none" stroke="#A78BFA" stroke-width="8.6" stroke-opacity="0.72" stroke-linecap="butt"/>
+    <path d="M 313.99 209.64 A 94.00 94.00 0 0 1 313.64 216.19" fill="none" stroke="#A78BFA" stroke-width="8.6" stroke-opacity="0.72" stroke-linecap="butt"/>
+    <path d="M 305.87 246.23 A 94.00 94.00 0 0 1 258.23 293.87" fill="none" stroke="#F43F5E" stroke-width="14.5" stroke-linecap="round" filter="url(#softGlow)"/>
+    <path d="M 305.87 246.23 A 94.00 94.00 0 0 1 258.23 293.87" fill="none" stroke="#090F1F" stroke-width="10.2" stroke-linecap="round"/>
+    <path d="M 305.87 246.23 A 94.00 94.00 0 0 1 258.23 293.87" fill="none" stroke="#F43F5E" stroke-width="9.2" stroke-opacity="0.22" stroke-linecap="round"/>
+    <path d="M 300.57 256.41 A 94.00 94.00 0 0 1 296.05 263.25" fill="none" stroke="#FB7185" stroke-width="8.6" stroke-opacity="0.72" stroke-linecap="butt"/>
+    <path d="M 288.75 272.11 A 94.00 94.00 0 0 1 281.67 278.94" fill="none" stroke="#FB7185" stroke-width="8.6" stroke-opacity="0.72" stroke-linecap="butt"/>
+    <path d="M 273.92 285.00 A 94.00 94.00 0 0 1 267.00 289.41" fill="none" stroke="#FB7185" stroke-width="8.6" stroke-opacity="0.72" stroke-linecap="butt"/>
+    <path d="M 239.54 299.95 A 94.00 94.00 0 0 1 200.46 299.95" fill="none" stroke="#EC4899" stroke-width="14.5" stroke-linecap="round" filter="url(#softGlow)"/>
+    <path d="M 239.54 299.95 A 94.00 94.00 0 0 1 200.46 299.95" fill="none" stroke="#090F1F" stroke-width="10.2" stroke-linecap="round"/>
+    <path d="M 239.54 299.95 A 94.00 94.00 0 0 1 200.46 299.95" fill="none" stroke="#EC4899" stroke-width="9.2" stroke-opacity="0.22" stroke-linecap="round"/>
+    <path d="M 228.19 301.64 A 94.00 94.00 0 0 1 221.64 301.99" fill="none" stroke="#F472B6" stroke-width="8.6" stroke-opacity="0.72" stroke-linecap="butt"/>
+    <path d="M 215.08 301.87 A 94.00 94.00 0 0 1 210.17 301.49" fill="none" stroke="#F472B6" stroke-width="8.6" stroke-opacity="0.72" stroke-linecap="butt"/>
+    <path d="M 181.77 293.87 A 94.00 94.00 0 0 1 134.13 246.23" fill="none" stroke="#0EA5E9" stroke-width="14.5" stroke-linecap="round" filter="url(#softGlow)"/>
+    <path d="M 181.77 293.87 A 94.00 94.00 0 0 1 134.13 246.23" fill="none" stroke="#090F1F" stroke-width="10.2" stroke-linecap="round"/>
+    <path d="M 181.77 293.87 A 94.00 94.00 0 0 1 134.13 246.23" fill="none" stroke="#0EA5E9" stroke-width="9.2" stroke-opacity="0.22" stroke-linecap="round"/>
+    <path d="M 171.59 288.57 A 94.00 94.00 0 0 1 164.75 284.05" fill="none" stroke="#38BDF8" stroke-width="8.6" stroke-opacity="0.72" stroke-linecap="butt"/>
+    <path d="M 155.89 276.75 A 94.00 94.00 0 0 1 149.06 269.67" fill="none" stroke="#38BDF8" stroke-width="8.6" stroke-opacity="0.72" stroke-linecap="butt"/>
+    <path d="M 142.07 260.56 A 94.00 94.00 0 0 1 138.59 255.00" fill="none" stroke="#38BDF8" stroke-width="8.6" stroke-opacity="0.72" stroke-linecap="butt"/>
+    <path d="M 128.05 227.54 A 94.00 94.00 0 0 1 138.59 161.00" fill="none" stroke="#7C3AED" stroke-width="14.5" stroke-linecap="round" filter="url(#softGlow)"/>
+    <path d="M 128.05 227.54 A 94.00 94.00 0 0 1 138.59 161.00" fill="none" stroke="#090F1F" stroke-width="10.2" stroke-linecap="round"/>
+    <path d="M 128.05 227.54 A 94.00 94.00 0 0 1 138.59 161.00" fill="none" stroke="#7C3AED" stroke-width="9.2" stroke-opacity="0.22" stroke-linecap="round"/>
+    <path d="M 126.36 216.19 A 94.00 94.00 0 0 1 126.00 208.00" fill="none" stroke="#A855F7" stroke-width="8.6" stroke-opacity="0.72" stroke-linecap="butt"/>
+    <path d="M 126.70 196.54 A 94.00 94.00 0 0 1 128.41 186.85" fill="none" stroke="#A855F7" stroke-width="8.6" stroke-opacity="0.72" stroke-linecap="butt"/>
+    <path d="M 131.67 175.85 A 94.00 94.00 0 0 1 134.13 169.77" fill="none" stroke="#A855F7" stroke-width="8.6" stroke-opacity="0.72" stroke-linecap="butt"/>
+    <path d="M 181.77 122.13 A 94.00 94.00 0 0 1 190.95 118.60" fill="none" stroke="#F59E0B" stroke-width="9.2" stroke-opacity="0.85" stroke-dasharray="2 2"/>
+
+  <!-- Multi-Segment Transcript (MST) Hop Chords (ICRL, ICTL, ITPL, ITTL) -->
+  <!-- Hop 1: Intra-chromosomal ICRL arc leaping over VNTR -->
+  <path d="M 168.54 139.72 Q 196.41 155.01 203.69 124.07" fill="none" stroke="#C084FC" stroke-width="2.8" stroke-linecap="round" filter="url(#softGlow)"/>
+  <!-- Hop 1b: Continuation hop Chr 1 -> Chr 2 -->
+  <path d="M 203.69 124.07 Q 230.81 157.14 267.81 137.12" fill="none" stroke="url(#gradVioletCyan)" stroke-width="2.6" stroke-opacity="0.85" stroke-linecap="round"/>
+  <!-- Hop 2: Inter-chromosomal ITPL chord Chr 7 -> Chr 2 -->
+  <path d="M 134.97 199.06 Q 207.27 195.27 267.81 137.12" fill="none" stroke="url(#gradVioletCyan)" stroke-width="3.4" stroke-linecap="round" filter="url(#softGlow)"/>
+  <!-- Hop 3: Inter-chromosomal Cyan -> Coral chord Chr 2 -> Chr 4 -->
+  <path d="M 267.81 137.12 Q 243.91 205.91 280.46 268.46" fill="none" stroke="url(#gradCyanCoral)" stroke-width="3.4" stroke-linecap="round" filter="url(#softGlow)"/>
+  <!-- Hop 4: Simulated Synthetic Dashed Chord Chr 6 -> Chr 4 -->
+  <path d="M 158.50 267.39 Q 220.00 234.00 280.46 268.46" fill="none" stroke="url(#gradSimTrace)" stroke-width="2.6" stroke-dasharray="5 5" stroke-linecap="round"/>
+  <!-- Hop 5: Primary Cross-Genome Strand-Inversion ITTL Chord through Microinsertion Spark -->
+  <path d="M 267.81 137.12 C 234.28 199.91, 210.28 219.91, 158.50 267.39" fill="none" stroke="url(#gradCenterSpark)" stroke-width="3.8" stroke-linecap="round" filter="url(#softGlow)"/>
+
+  <!-- Junction Breakpoint Nodes -->
+    <circle cx="168.54" cy="139.72" r="4.2" fill="#F8FAFC" stroke="#A855F7" stroke-width="2.2"/>
+    <circle cx="203.69" cy="124.07" r="4.2" fill="#F8FAFC" stroke="#C084FC" stroke-width="2.2"/>
+    <circle cx="267.81" cy="137.12" r="4.2" fill="#F8FAFC" stroke="#22D3EE" stroke-width="2.2"/>
+    <circle cx="280.46" cy="268.46" r="4.2" fill="#F8FAFC" stroke="#FB7185" stroke-width="2.2"/>
+    <circle cx="158.50" cy="267.39" r="4.2" fill="#F8FAFC" stroke="#38BDF8" stroke-width="2.2"/>
+    <circle cx="134.97" cy="199.06" r="4.2" fill="#F8FAFC" stroke="#A855F7" stroke-width="2.2"/>
+
+  <!-- Central Golden Microinsertion Spark (INSSEQ) at (220, 198) -->
+  <g transform="translate(220.00, 208.00)" filter="url(#sparkGlow)">
+    <circle cx="0" cy="0" r="10" fill="#FBBF24" fill-opacity="0.22"/>
+    <line x1="-15" y1="0" x2="15" y2="0" stroke="#FEF08A" stroke-width="1.3" stroke-opacity="0.85" stroke-linecap="round"/>
+    <line x1="0" y1="-15" x2="0" y2="15" stroke="#FEF08A" stroke-width="1.3" stroke-opacity="0.85" stroke-linecap="round"/>
+    <path d="M 0 -11 Q 2 -2 11 0 Q 2 2 0 11 Q -2 2 -11 0 Q -2 -2 0 -11 Z" fill="#FDE047" stroke="#FFFBEB" stroke-width="1"/>
+  </g>
+
+  <!-- Typography Lockup in Lower Hexagon Stage -->
+  <text x="220.00" y="370" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="39" letter-spacing="-0.6">
+    <tspan fill="#F8FAFC" font-weight="400">scan</tspan><tspan fill="url(#mstWordGrad)" font-weight="800">MST</tspan>
+  </text>
+  <text x="220.00" y="397" text-anchor="middle" fill="#38BDF8" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="13" font-weight="700" letter-spacing="5.0">
+    SIMULATOR
+  </text>
+
+  <!-- Minimalist 4-Junction Emblem Divider (ICRL / ICTL / ITPL / ITTL) -->
+  <g transform="translate(220.00, 419)">
+    <line x1="-32" y1="0" x2="-8" y2="0" stroke="#334155" stroke-width="1.2" stroke-linecap="round"/>
+    <line x1="8" y1="0" x2="32" y2="0" stroke="#334155" stroke-width="1.2" stroke-linecap="round"/>
+    <circle cx="-22" cy="0" r="2.1" fill="#A855F7"/>
+    <circle cx="-12" cy="0" r="2.1" fill="#22D3EE"/>
+    <polygon points="0,-4.0 4.0,0 0,4.0 -4.0,0" fill="#FBBF24"/>
+    <circle cx="12" cy="0" r="2.1" fill="#38BDF8"/>
+    <circle cx="22" cy="0" r="2.1" fill="#FB7185"/>
+  </g>
+</svg>

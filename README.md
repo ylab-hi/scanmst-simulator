@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/logo.svg" alt="scanmst-simulator logo" width="240">
+</p>
+
 # scanmst-simulator
 
 A command-line simulator of transcripts built from joined genomic segments.

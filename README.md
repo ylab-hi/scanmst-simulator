@@ -1,5 +1,8 @@
 <p align="center">
-  <img src="docs/logo.svg" alt="scanmst-simulator logo" width="240">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/logo-dark.png">
+    <img src="docs/logo.png" alt="ScanMST-simulator logo" height="100">
+  </picture>
 </p>
 
 # scanmst-simulator
